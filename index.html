@@ -1,0 +1,2448 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><title>ActuaryOS</title><meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head><body><style>
+/* Layout: one tool surface. Setup strip on top scopes everything below it, a tab bar switches the analysis, results sit on plain ground with cards only for the big blocks. */
+:root {
+  color-scheme: light;
+  --bg: #F4F6FA;
+  --surface: #FFFFFF;
+  --surface2: #EDF1F6;
+  --ink: #14181F;
+  --muted: #556070;
+  --line: #E1E6EE;
+  --axis: #C3CAD4;
+  --neutral: #7C8899;
+  --accent: #1757AC;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E6EEF9;
+  --s1: #257DE0;
+  --s2: #F47230;
+  --s3: #00B894;
+  --s4: #F2A600;
+  --good: #0AAC23;
+  --warn: #FBB315;
+  --crit: #DC3C3D;
+  --tip-bg: #14181F;
+  --tip-ink: #F4F6FA;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Space Grotesk", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B0E13;
+    --surface: #151A21;
+    --surface2: #1C232C;
+    --ink: #EDF0F4;
+    --muted: #9AA4B2;
+    --line: #262D37;
+    --axis: #3E4856;
+    --neutral: #5C6879;
+    --accent: #338CED;
+    --accent-ink: #0B0E13;
+    --accent-soft: #16283D;
+    --s1: #338CED;
+    --s2: #E76624;
+    --s3: #00A888;
+    --s4: #D28E05;
+    --tip-bg: #EDF0F4;
+    --tip-ink: #14181F;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B0E13;
+  --surface: #151A21;
+  --surface2: #1C232C;
+  --ink: #EDF0F4;
+  --muted: #9AA4B2;
+  --line: #262D37;
+  --axis: #3E4856;
+  --neutral: #5C6879;
+  --accent: #338CED;
+  --accent-ink: #0B0E13;
+  --accent-soft: #16283D;
+  --s1: #338CED;
+  --s2: #E76624;
+  --s3: #00A888;
+  --s4: #D28E05;
+  --tip-bg: #EDF0F4;
+  --tip-ink: #14181F;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 1180px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 18px; line-height: 1.25; }
+h3 { font-size: 15px; line-height: 1.3; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand svg { display: block; }
+.logo { font-family: var(--font-head); font-weight: 700; font-size: 19px; letter-spacing: -0.02em; line-height: 1.1; }
+.logo-sub { font-size: 12px; color: var(--muted); }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.intro { padding-block: 14px 22px; max-width: 760px; }
+.intro h1 { font-size: clamp(28px, 4.6vw, 44px); line-height: 1.04; letter-spacing: -0.025em; margin-bottom: 12px; }
+.intro p { color: var(--muted); font-size: 16px; line-height: 1.55; }
+
+/* buttons and fields */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--surface2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.btn.small { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field > label, .field > .lab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.field .hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--axis); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: 14px; min-width: 0;
+}
+textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.check input { margin-top: 3px; }
+
+/* setup strip */
+.setup { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 16px; }
+.setup.drag { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.src-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.source-label { color: var(--muted); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.paste { display: grid; gap: 8px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.setup-title { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+.status.err { color: var(--ink); }
+.status .msg { min-width: 0; overflow-wrap: anywhere; }
+
+/* tabs */
+.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 22px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.tab {
+  flex: 0 0 auto; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; cursor: pointer; font-family: inherit;
+  color: var(--muted); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.panel { padding-top: 20px; display: grid; gap: 16px; }
+.ctl:empty { display: none; }
+
+/* cards and layout */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+.card > header { display: grid; gap: 2px; margin-bottom: 12px; }
+.card > header p { color: var(--muted); font-size: 13px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stack { display: grid; gap: 16px; min-width: 0; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.note b { color: var(--ink); }
+.callout { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--surface2); font-size: 13px; line-height: 1.5; }
+.callout .chip { flex: 0 0 auto; }
+.callout.warn { border-left: 3px solid var(--warn); }
+.callout.crit { border-left: 3px solid var(--crit); }
+.empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+.empty h2 { color: var(--ink); margin-bottom: 6px; }
+
+/* stat strip */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stat { background: var(--surface); padding: 14px 16px; min-width: 0; }
+.stat .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.stat .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin-top: 2px; overflow-wrap: anywhere; }
+.stat .s { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+/* insights */
+.insights { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.insights li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; line-height: 1.5; }
+.insights .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s1); margin-top: 7px; justify-self: center; }
+
+/* tables */
+.tw { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+.tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .num, .tbl th.num { text-align: right; }
+.tbl tr.sel td { background: var(--accent-soft); }
+.tbl .wrap { white-space: normal; min-width: 180px; }
+.th-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+.th-btn:hover { color: var(--ink); }
+details.tv { margin-top: 10px; font-size: 13px; }
+details.tv summary { cursor: pointer; color: var(--muted); font-weight: 600; width: fit-content; }
+details.tv .tw { margin-top: 8px; max-height: 280px; overflow-y: auto; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px 2px 4px; border-radius: 99px; background: var(--surface2); white-space: nowrap; }
+.chip i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-size: 11px; line-height: 1; font-weight: 800; color: #0B0E13; background: var(--neutral); }
+.chip.ok i { background: var(--good); }
+.chip.warn i { background: var(--warn); }
+.chip.crit i { background: var(--crit); color: #fff; }
+
+/* charts */
+.chart { width: 100%; touch-action: pan-y; position: relative; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart text { font-family: var(--font-body); }
+.svg-gl { stroke: var(--line); stroke-width: 1; }
+.svg-ax { stroke: var(--axis); stroke-width: 1; }
+.svg-at { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.svg-lab { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.svg-ref { stroke: var(--axis); stroke-width: 1; fill: none; }
+.svg-neutral { fill: var(--neutral); }
+.svg-ring { stroke: var(--surface); stroke-width: 2; }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.s1 { stroke: var(--s1); }
+.s2 { stroke: var(--s2); }
+.s3 { stroke: var(--s3); }
+.f1 { fill: var(--s1); }
+.f2 { fill: var(--s2); }
+.f3 { fill: var(--s3); }
+.wash { fill: var(--s1); opacity: 0.1; }
+.svg-xh { stroke: var(--muted); stroke-width: 1; }
+.svg-xb { fill: var(--ink); opacity: 0.06; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.legend .k { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.legend .k.box { height: 10px; width: 10px; border-radius: 2px; }
+
+/* tooltip */
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--tip-bg); color: var(--tip-ink); padding: 8px 10px; border-radius: 8px; font-size: 12px; max-width: 260px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); }
+.tip .tt { font-weight: 600; margin-bottom: 4px; opacity: 0.8; }
+.tip .tr { display: flex; gap: 6px; align-items: baseline; }
+.tip .tk { width: 10px; height: 3px; border-radius: 2px; flex: 0 0 auto; align-self: center; }
+.tip .tv { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tip .tl { opacity: 0.8; }
+
+/* horizontal bars */
+.hbars { display: grid; gap: 10px; }
+.hb { display: grid; grid-template-columns: minmax(70px, 130px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.hb .nm { overflow-wrap: anywhere; line-height: 1.25; }
+.hb .tr { height: 20px; background: transparent; position: relative; }
+.hb .bar { height: 20px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .val { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; font-size: 12px; text-align: right; }
+
+/* segmented bar */
+.seg { display: flex; gap: 2px; height: 28px; width: 100%; }
+.seg .part { border-radius: 4px; min-width: 0; display: flex; align-items: center; padding-left: 8px; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; white-space: nowrap; }
+.seg .p1 { background: var(--s1); }
+.seg .p2 { background: var(--s2); }
+.seg .p3 { background: var(--s3); color: #0B0E13; }
+.seg .p4 { background: var(--s4); color: #0B0E13; }
+.seg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; }
+.seg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.seg-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.seg-legend b { font-variant-numeric: tabular-nums; }
+
+/* method */
+.method details { border-top: 1px solid var(--line); padding: 12px 0; }
+.method details:first-of-type { border-top: 0; }
+.method summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.method .body { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.6; display: grid; gap: 8px; max-width: 78ch; }
+.method .body b { color: var(--ink); }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+footer.foot { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.6; max-width: 80ch; }
+.fallback { background: var(--surface); border: 1px solid var(--axis); border-radius: 12px; padding: 16px; margin-top: 16px; display: grid; gap: 8px; }
+
+@media (max-width: 860px) {
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols, .cols3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .grid4, .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .stat .v { font-size: 22px; }
+  .card { padding: 14px; }
+  .hb { grid-template-columns: minmax(60px, 96px) minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+</style>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="17" width="6" height="11" rx="2" fill="var(--s1)"/><rect x="12" y="10" width="6" height="18" rx="2" fill="var(--s1)"/><rect x="22" y="3" width="6" height="25" rx="2" fill="var(--s1)"/></svg>
+      <div>
+        <div class="logo">ActuaryOS</div>
+        <div class="logo-sub">Actuarial workbench</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnTheme" type="button">Theme: Auto</button>
+      <button class="btn primary" id="btnCopy" type="button">Copy summary</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <h1>Turn claims data into pricing and risk decisions.</h1>
+    <p>Load a claims file. ActuaryOS checks the data, fits claim size models, measures tail risk with confidence ranges, tests reinsurance layers, simulates a year of losses, estimates reserves from development triangles and works out a rate indication. Everything runs in your browser and your data stays on your device.</p>
+  </section>
+
+  <section class="setup" id="setup" aria-label="Data setup">
+    <div>
+      <div class="setup-title">Data</div>
+      <div class="src-row">
+        <label class="btn primary" for="file">Upload CSV</label>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr">
+        <button class="btn" id="btnPaste" type="button">Paste data</button>
+        <button class="btn" id="btnDemo" type="button">Use example data</button>
+        <span class="source-label" id="sourceLabel"></span>
+      </div>
+      <div class="paste" id="pastePanel" hidden style="margin-top:12px">
+        <label class="sr" for="pasteText">Paste CSV text</label>
+        <textarea id="pasteText" placeholder="claim_id,date_of_loss,line,claim_amount&#10;100001,2024-03-05,Motor,2450"></textarea>
+        <div class="src-row">
+          <button class="btn primary small" id="btnAnalyse" type="button">Analyse pasted data</button>
+          <button class="btn small" id="btnPasteCancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="setup-title">Columns</div>
+      <div class="grid4">
+        <div class="field"><label for="mapAmount">Claim amount</label><select id="mapAmount" data-map="amount"></select></div>
+        <div class="field"><label for="mapDate">Date of loss</label><select id="mapDate" data-map="date"></select></div>
+        <div class="field"><label for="mapCat">Category</label><select id="mapCat" data-map="category"></select></div>
+        <div class="field"><label for="mapExp">Exposure per row</label><select id="mapExp" data-map="exposure"></select></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="setup-title">Settings</div>
+      <div class="grid4">
+        <div class="field"><label for="setCurrency">Currency</label>
+          <select id="setCurrency" data-set="currency">
+            <option value="USD">US dollar (USD)</option>
+            <option value="EUR">Euro (EUR)</option>
+            <option value="GBP">Pound (GBP)</option>
+            <option value="AED">Dirham (AED)</option>
+            <option value="XOF">CFA franc (XOF)</option>
+            <option value="none">No symbol</option>
+          </select>
+        </div>
+        <div class="field"><label for="setExpType">Exposure is</label>
+          <select id="setExpType" data-set="expType">
+            <option value="premium">Earned premium</option>
+            <option value="sum_insured">Sum insured</option>
+            <option value="units">Policy-years or other units</option>
+          </select>
+        </div>
+        <div class="field"><label for="setTotalExp">Total exposure for the period</label>
+          <input id="setTotalExp" type="text" inputmode="decimal" data-set="totalExp" placeholder="Optional">
+        </div>
+        <div class="field"><label for="setDecimal">Decimal mark in file</label>
+          <select id="setDecimal" data-set="decimal">
+            <option value="auto">Detect</option>
+            <option value=".">Point (1,234.50)</option>
+            <option value=",">Comma (1.234,50)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid4" style="margin-top:12px">
+        <div class="field"><label for="setDateFmt">Date order in file</label>
+          <select id="setDateFmt" data-set="dateFmt">
+            <option value="auto">Detect</option>
+            <option value="dmy">Day first (31/12/2024)</option>
+            <option value="mdy">Month first (12/31/2024)</option>
+          </select>
+        </div>
+        <div class="field"><label for="setYears">Years covered</label>
+          <input id="setYears" type="text" inputmode="decimal" data-set="years" placeholder="From dates">
+        </div>
+        <div class="field" style="align-content: end">
+          <label class="check"><input type="checkbox" id="setDup" data-set="dropDup"> <span>Drop exact duplicate rows</span></label>
+        </div>
+      </div>
+      <p class="note" style="margin-top:10px">Total exposure is the earned premium, sum insured or policy-years that match the claims period. It is needed for loss ratios and rate indications. Leave it empty if you do not have it.</p>
+    </div>
+
+    <div class="status" id="setupStatus" role="status"></div>
+  </section>
+
+  <div class="fallback" id="fallback" hidden>
+    <strong>Copy this text</strong>
+    <p class="note">Your browser blocked automatic copying. Select the text below and copy it.</p>
+    <label class="sr" for="fallbackText">Text to copy</label>
+    <textarea id="fallbackText" readonly></textarea>
+    <div class="src-row"><button class="btn small" id="btnFallbackClose" type="button">Close</button></div>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Analysis sections"></nav>
+  <main id="panels"></main>
+
+  <footer class="foot">
+    <p>ActuaryOS gives analytical estimates for exploration and preparation. It supports qualified actuarial judgment and does not replace it. It is not actuarial advice or a pricing approval, and statutory or regulated work needs a qualified actuary. Results depend on the quality and completeness of the data you load.</p>
+  </footer>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+/* ActuaryOS engine: pure functions, no DOM access. */
+var AOS = (function () {
+  'use strict';
+
+  /* ---------- special functions ---------- */
+  var LN2PI = Math.log(2 * Math.PI);
+
+  function lgamma(x) {
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1;
+    var g = 7;
+    var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+      1.5056327351493116e-7];
+    var a = c[0];
+    var t = x + g + 0.5;
+    for (var i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * LN2PI + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+
+  function digamma(x) {
+    var r = 0;
+    while (x < 6) { r -= 1 / x; x += 1; }
+    var f = 1 / (x * x);
+    return r + Math.log(x) - 0.5 / x - f * (1 / 12 - f * (1 / 120 - f * (1 / 252 - f * (1 / 240 - f / 132))));
+  }
+
+  function trigamma(x) {
+    var r = 0;
+    while (x < 10) { r += 1 / (x * x); x += 1; }
+    var f = 1 / (x * x);
+    return r + 1 / x + f / 2 + (f / x) * (1 / 6 - f * (1 / 30 - f * (1 / 42 - f * (1 / 30 - f * 5 / 66))));
+  }
+
+  /* regularized incomplete gamma: returns [P, Q] */
+  function gammaPQ(a, x) {
+    if (x <= 0) return [0, 1];
+    if (!isFinite(x)) return [1, 0];
+    var lg = lgamma(a);
+    if (x < a + 1) {
+      var ap = a, sum = 1 / a, del = sum;
+      for (var n = 0; n < 1000; n++) {
+        ap += 1; del *= x / ap; sum += del;
+        if (Math.abs(del) < Math.abs(sum) * 1e-16) break;
+      }
+      var p = sum * Math.exp(-x + a * Math.log(x) - lg);
+      return [Math.min(1, p), Math.max(0, 1 - p)];
+    }
+    var b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+    for (var i = 1; i < 1000; i++) {
+      var an = -i * (i - a);
+      b += 2;
+      d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+      c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+      d = 1 / d;
+      var dl = d * c; h *= dl;
+      if (Math.abs(dl - 1) < 1e-16) break;
+    }
+    var q = Math.exp(-x + a * Math.log(x) - lg) * h;
+    return [Math.max(0, 1 - q), Math.min(1, q)];
+  }
+  function gammaP(a, x) { return gammaPQ(a, x)[0]; }
+  function gammaQ(a, x) { return gammaPQ(a, x)[1]; }
+
+  function normCdf(z) {
+    if (z === Infinity) return 1;
+    if (z === -Infinity) return 0;
+    var q = gammaQ(0.5, z * z / 2); /* erfc(|z|/sqrt2) */
+    return z >= 0 ? 1 - 0.5 * q : 0.5 * q;
+  }
+
+  function normInv(p) {
+    if (p <= 0) return -Infinity;
+    if (p >= 1) return Infinity;
+    var a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    var b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    var c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    var d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    var pl = 0.02425, ph = 1 - pl, x, q, r;
+    if (p < pl) {
+      q = Math.sqrt(-2 * Math.log(p));
+      x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    } else if (p <= ph) {
+      q = p - 0.5; r = q * q;
+      x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+    } else {
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+    var e = normCdf(x) - p;
+    var u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2);
+    return x - u / (1 + x * u / 2);
+  }
+
+  /* ---------- random numbers ---------- */
+  function makeRng(seed) {
+    var a = (seed >>> 0) || 1;
+    var spare = null;
+    function next() {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      var u = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      return u === 0 ? 1 / 4294967296 : u;
+    }
+    function normal() {
+      if (spare !== null) { var s0 = spare; spare = null; return s0; }
+      var u, v, s;
+      do { u = 2 * next() - 1; v = 2 * next() - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+      var m = Math.sqrt(-2 * Math.log(s) / s);
+      spare = v * m;
+      return u * m;
+    }
+    function gamma(k) {
+      if (k < 1) { var u0 = next(); return gamma(k + 1) * Math.pow(u0, 1 / k); }
+      var d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+      for (;;) {
+        var x, v;
+        do { x = normal(); v = 1 + c * x; } while (v <= 0);
+        v = v * v * v;
+        var u = next();
+        if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+        if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+      }
+    }
+    function poisson(lam) {
+      if (!(lam > 0)) return 0;
+      if (lam < 10) {
+        var L = Math.exp(-lam), k = 0, p = 1;
+        do { k++; p *= next(); } while (p > L);
+        return k - 1;
+      }
+      var slam = Math.sqrt(lam), loglam = Math.log(lam);
+      var b = 0.931 + 2.53 * slam;
+      var aa = -0.059 + 0.02483 * b;
+      var invalpha = 1.1239 + 1.1328 / (b - 3.4);
+      var vr = 0.9277 - 3.6224 / (b - 2);
+      for (;;) {
+        var U = next() - 0.5, V = next();
+        var us = 0.5 - Math.abs(U);
+        var kk = Math.floor((2 * aa / us + b) * U + lam + 0.43);
+        if (us >= 0.07 && V <= vr) return kk;
+        if (kk < 0 || (us < 0.013 && V > us)) continue;
+        if (Math.log(V) + Math.log(invalpha) - Math.log(aa / (us * us) + b) <= -lam + kk * loglam - lgamma(kk + 1)) return kk;
+      }
+    }
+    return { next: next, normal: normal, gamma: gamma, poisson: poisson };
+  }
+
+  /* ---------- basic statistics ---------- */
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  function mean(a) { return a.length ? sum(a) / a.length : NaN; }
+  function sdev(a) {
+    var n = a.length; if (n < 2) return 0;
+    var m = mean(a), s = 0;
+    for (var i = 0; i < n; i++) { var d = a[i] - m; s += d * d; }
+    return Math.sqrt(s / (n - 1));
+  }
+  function sortedCopy(a) {
+    var f = Float64Array.from(a);
+    f.sort();
+    return f;
+  }
+  function quantileSorted(s, p) {
+    var n = s.length;
+    if (!n) return NaN;
+    if (n === 1) return s[0];
+    var h = (n - 1) * Math.min(1, Math.max(0, p));
+    var lo = Math.floor(h), hi = Math.ceil(h);
+    return s[lo] + (h - lo) * (s[hi] - s[lo]);
+  }
+
+  function gini(sorted) {
+    var n = sorted.length, tot = 0, w = 0;
+    for (var i = 0; i < n; i++) { tot += sorted[i]; w += (i + 1) * sorted[i]; }
+    if (!(tot > 0)) return 0;
+    return (2 * w) / (n * tot) - (n + 1) / n;
+  }
+
+  function lorenz(sorted, points) {
+    var n = sorted.length, tot = sum(sorted), out = [{ x: 0, y: 0 }];
+    if (!n || !(tot > 0)) return out;
+    var step = Math.max(1, Math.floor(n / (points || 100)));
+    var cum = 0;
+    for (var i = 0; i < n; i++) {
+      cum += sorted[i];
+      if ((i + 1) % step === 0 || i === n - 1) out.push({ x: (i + 1) / n, y: cum / tot });
+    }
+    return out;
+  }
+
+  function describe(values) {
+    var n = values.length;
+    var s = sortedCopy(values);
+    var total = sum(s), m = n ? total / n : NaN;
+    var sd = sdev(s);
+    var m2 = 0, m3 = 0;
+    for (var i = 0; i < n; i++) { var d = s[i] - m; m2 += d * d; m3 += d * d * d; }
+    m2 /= n; m3 /= n;
+    var skew = m2 > 0 ? m3 / Math.pow(m2, 1.5) : 0;
+    var topN = Math.max(1, Math.ceil(n * 0.1));
+    var top10 = 0;
+    for (var j = n - topN; j < n; j++) top10 += s[j];
+    var top1N = Math.max(1, Math.ceil(n * 0.01));
+    var top1 = 0;
+    for (var k = n - top1N; k < n; k++) top1 += s[k];
+    var logs = new Float64Array(n);
+    for (var q = 0; q < n; q++) logs[q] = Math.log(s[q]);
+    var lq1 = quantileSorted(logs, 0.25), lq3 = quantileSorted(logs, 0.75);
+    var fence = Math.exp(lq3 + 3 * (lq3 - lq1));
+    var extreme = 0;
+    for (var e = 0; e < n; e++) if (s[e] > fence) extreme++;
+    return {
+      n: n, total: total, mean: m, median: quantileSorted(s, 0.5), sd: sd, cv: m > 0 ? sd / m : 0, skew: skew,
+      min: s[0], max: s[n - 1],
+      p: { 25: quantileSorted(s, 0.25), 50: quantileSorted(s, 0.5), 75: quantileSorted(s, 0.75), 90: quantileSorted(s, 0.9), 95: quantileSorted(s, 0.95), 99: quantileSorted(s, 0.99), 99.5: quantileSorted(s, 0.995) },
+      top10Share: total > 0 ? top10 / total : 0, top1Share: total > 0 ? top1 / total : 0,
+      gini: gini(s), sorted: s, extremeCount: extreme, extremeFence: fence
+    };
+  }
+
+  /* ---------- number and date parsing ---------- */
+  function parseNumber(s, decimal) {
+    if (s === null || s === undefined) return NaN;
+    var t = String(s).trim();
+    if (!t) return NaN;
+    var neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+    t = t.replace(/[  \s]/g, '');
+    if (/^[+-]?(\d+\.?\d*|\.\d+)[eE][+-]?\d+$/.test(t)) { var sv = Number(t); return neg ? -sv : sv; }
+    if (t.length > 1 && t.charAt(t.length - 1) === '-') { neg = !neg; t = t.slice(0, -1); }
+    t = t.replace(/[^\d.,\-+]/g, '');
+    if (t.charAt(0) === '-') { neg = !neg; t = t.slice(1); } else if (t.charAt(0) === '+') { t = t.slice(1); }
+    if (!/^[\d.,]+$/.test(t)) return NaN;
+    var hasDot = t.indexOf('.') >= 0, hasComma = t.indexOf(',') >= 0;
+    var dec = decimal || 'auto';
+    if (dec === 'auto') {
+      if (hasDot && hasComma) dec = t.lastIndexOf('.') > t.lastIndexOf(',') ? '.' : ',';
+      else if (hasComma) dec = /^\d{1,3}(,\d{3})+$/.test(t) ? '.' : ',';
+      else if (hasDot) dec = /^\d{1,3}(\.\d{3}){2,}$/.test(t) ? ',' : '.';
+      else dec = '.';
+    }
+    var thou = dec === '.' ? ',' : '.';
+    t = t.split(thou).join('');
+    if (dec === ',') t = t.replace(',', '.');
+    if ((t.match(/\./g) || []).length > 1) return NaN;
+    if (t === '' || t === '.') return NaN;
+    var v = Number(t);
+    if (!isFinite(v)) return NaN;
+    return neg ? -v : v;
+  }
+
+  var MONTHS = [['jan', 'janv'], ['feb', 'fev', 'febr', 'fevr'], ['mar', 'mars'], ['apr', 'avr'], ['may', 'mai'], ['jun', 'juin'], ['jul', 'juil'], ['aug', 'aou', 'aout'], ['sep', 'sept'], ['oct'], ['nov'], ['dec']];
+  function monthFromName(w) {
+    w = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ.]/g, '');
+    for (var i = 0; i < 12; i++) {
+      for (var j = 0; j < MONTHS[i].length; j++) if (w.indexOf(MONTHS[i][j]) === 0) return i + 1;
+    }
+    return 0;
+  }
+  function mkDate(y, m, d) {
+    if (!(y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1)) return NaN;
+    var dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (d > dim) return NaN;
+    return Date.UTC(y, m - 1, d);
+  }
+  function parseDate(s, order, allowSerial) {
+    if (s === null || s === undefined) return NaN;
+    var t = String(s).trim();
+    if (!t) return NaN;
+    var m;
+    if (allowSerial && /^\d{5}(\.\d+)?$/.test(t)) {
+      var n = parseFloat(t);
+      if (n > 20000 && n < 80000) return Date.UTC(1899, 11, 30) + Math.floor(n) * 86400000;
+    }
+    if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T\s].*)?$/))) return mkDate(+m[1], +m[2], +m[3]);
+    if ((m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})(?:[T\s].*)?$/))) {
+      var a = +m[1], b = +m[2], y = +m[3];
+      if (m[3].length === 2) y += y < 70 ? 2000 : 1900;
+      return order === 'mdy' ? mkDate(y, a, b) : mkDate(y, b, a);
+    }
+    if ((m = t.match(/^(\d{1,2})(?:st|nd|rd|th|er)?[\s\-]+([A-Za-zÀ-ſ.]+)[\s\-,]+(\d{4})$/))) {
+      var mo = monthFromName(m[2]);
+      return mo ? mkDate(+m[3], mo, +m[1]) : NaN;
+    }
+    if ((m = t.match(/^([A-Za-zÀ-ſ.]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/))) {
+      var mo2 = monthFromName(m[1]);
+      return mo2 ? mkDate(+m[3], mo2, +m[2]) : NaN;
+    }
+    return NaN;
+  }
+
+  /* ---------- CSV ---------- */
+  function parseDelimited(text, delim, maxRows) {
+    var rows = [], row = [], field = '', inQ = false, i = 0, n = text.length;
+    while (i < n) {
+      var ch = text.charAt(i);
+      if (inQ) {
+        if (ch === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i += 2; continue; }
+          inQ = false; i++; continue;
+        }
+        field += ch; i++; continue;
+      }
+      if (ch === '"' && field.length === 0) { inQ = true; i++; continue; }
+      if (ch === delim) { row.push(field); field = ''; i++; continue; }
+      if (ch === '\n') {
+        row.push(field); rows.push(row); row = []; field = ''; i++;
+        if (maxRows && rows.length >= maxRows) return rows;
+        continue;
+      }
+      field += ch; i++;
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function detectDelimiter(text) {
+    var cands = [',', ';', '\t', '|'], best = ',', bestScore = -1;
+    for (var c = 0; c < cands.length; c++) {
+      var rows = parseDelimited(text.slice(0, 30000), cands[c], 12).filter(function (r) { return r.join('').trim() !== ''; });
+      if (!rows.length) continue;
+      var freq = {}, modal = 0, modalF = 0;
+      rows.forEach(function (r) { freq[r.length] = (freq[r.length] || 0) + 1; });
+      Object.keys(freq).forEach(function (w) { if (freq[w] > modalF || (freq[w] === modalF && +w > modal)) { modalF = freq[w]; modal = +w; } });
+      var score = modal > 1 ? modalF * 1000 + modal : 0;
+      if (score > bestScore) { bestScore = score; best = cands[c]; }
+    }
+    return best;
+  }
+
+  function parseTable(text, delimiterOverride) {
+    text = String(text || '');
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    text = text.replace(/\r\n?/g, '\n');
+    if (!text.trim()) throw new Error('The file is empty.');
+    var delim = delimiterOverride || detectDelimiter(text);
+    var all = parseDelimited(text, delim, 0).filter(function (r) { return r.join('').trim() !== ''; });
+    if (all.length < 2) throw new Error('The data needs a header row and at least one data row.');
+    var first = all[0].map(function (c) { return c.trim(); });
+    var numericCells = first.filter(function (c) { return c !== '' && !isNaN(parseNumber(c, 'auto')); }).length;
+    var headerless = numericCells >= Math.ceil(first.length / 2);
+    var header, rows;
+    if (headerless) {
+      header = first.map(function (_, i) { return 'column_' + (i + 1); });
+      rows = all;
+    } else {
+      header = first.map(function (c, i) { return c || 'column_' + (i + 1); });
+      rows = all.slice(1);
+    }
+    var width = header.length, ragged = 0;
+    rows = rows.map(function (r) {
+      if (r.length !== width) ragged++;
+      var o = new Array(width);
+      for (var i = 0; i < width; i++) o[i] = i < r.length ? r[i].trim() : '';
+      return o;
+    });
+    return { delimiter: delim, header: header, rows: rows, headerless: headerless, ragged: ragged, firstDataRow: headerless ? 1 : 2 };
+  }
+
+  /* ---------- column detection ---------- */
+  function normKey(h) {
+    return String(h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+  var SYN = {
+    amount: ['claim_amount', 'claim_cost', 'loss_amount', 'incurred_amount', 'total_incurred', 'incurred', 'paid_amount', 'amount_paid', 'paid', 'loss', 'amount', 'claim', 'montant_sinistre', 'montant', 'sinistre', 'cout', 'cost'],
+    exposure: ['earned_premium', 'written_premium', 'premium', 'prime', 'sum_insured', 'insured_value', 'tsi', 'exposure', 'policy_years', 'capital'],
+    date: ['date_of_loss', 'loss_date', 'accident_date', 'occurrence_date', 'claim_date', 'date_sinistre', 'event_date', 'dol', 'report_date', 'date'],
+    category: ['category', 'categorie', 'segment', 'line_of_business', 'line', 'lob', 'peril', 'cause', 'garantie', 'branche', 'class', 'type', 'product', 'region']
+  };
+  var ID_LIKE = /(^|_)(id|no|num|number|numero|ref|code)(_|$)/;
+
+  function profileColumns(table, decimal) {
+    var cols = table.header.map(function (h, j) {
+      return { j: j, name: h, key: normKey(h), nonEmpty: 0, numeric: 0, date: 0, serial: 0, ints: 0, uniq: new Set() };
+    });
+    var rows = table.rows.slice(0, 600);
+    rows.forEach(function (r) {
+      cols.forEach(function (c) {
+        var v = r[c.j];
+        if (!v) return;
+        c.nonEmpty++;
+        if (c.uniq.size < 80) c.uniq.add(v);
+        var num = parseNumber(v, decimal);
+        if (!isNaN(num)) { c.numeric++; if (Math.floor(num) === num) c.ints++; }
+        if (!isNaN(parseDate(v, 'dmy', false))) c.date++;
+        if (/^\d{5}(\.\d+)?$/.test(v) && +v > 20000 && +v < 80000) c.serial++;
+      });
+    });
+    cols.forEach(function (c) {
+      c.numShare = c.nonEmpty ? c.numeric / c.nonEmpty : 0;
+      c.dateShare = c.nonEmpty ? c.date / c.nonEmpty : 0;
+      c.serialShare = c.nonEmpty ? c.serial / c.nonEmpty : 0;
+      c.idLike = ID_LIKE.test(c.key) || (c.nonEmpty > 20 && c.uniq.size >= 80 && c.ints === c.numeric && c.numShare > 0.9 && /id|no|num|ref/.test(c.key));
+      c.dateish = /date|dol|time|period|jour|annee|year/.test(c.key);
+    });
+    return cols;
+  }
+
+  function findBySynonyms(cols, list, accept, taken) {
+    var j, s;
+    for (s = 0; s < list.length; s++) {
+      for (j = 0; j < cols.length; j++) {
+        if (taken[cols[j].j]) continue;
+        if (cols[j].key === list[s] && accept(cols[j])) return cols[j].j;
+      }
+    }
+    for (s = 0; s < list.length; s++) {
+      if (list[s].length < 4) continue;
+      for (j = 0; j < cols.length; j++) {
+        if (taken[cols[j].j] || cols[j].idLike) continue;
+        if (cols[j].key.indexOf(list[s]) >= 0 && accept(cols[j])) return cols[j].j;
+      }
+    }
+    return -1;
+  }
+
+  function detectMapping(table, decimal) {
+    var cols = profileColumns(table, decimal || 'auto');
+    var taken = {}, map = { amount: -1, exposure: -1, date: -1, category: -1 }, note = [];
+    var isDate = function (c) { return c.dateShare >= 0.6 || (c.dateish && c.serialShare >= 0.6); };
+    map.date = findBySynonyms(cols, SYN.date, isDate, taken);
+    if (map.date < 0) {
+      var bestD = null;
+      cols.forEach(function (c) { if (c.dateShare >= 0.8 && (!bestD || c.dateShare > bestD.dateShare)) bestD = c; });
+      if (bestD) map.date = bestD.j;
+    }
+    if (map.date >= 0) taken[map.date] = true;
+    var isNum = function (c) { return c.numShare >= 0.6 && !c.dateish; };
+    map.amount = findBySynonyms(cols, SYN.amount, isNum, taken);
+    if (map.amount < 0) {
+      for (var j = 0; j < cols.length; j++) {
+        var c = cols[j];
+        if (!taken[c.j] && c.numShare >= 0.8 && !c.idLike && !c.dateish) { map.amount = c.j; note.push('amount guessed'); break; }
+      }
+    }
+    if (map.amount >= 0) taken[map.amount] = true;
+    map.exposure = findBySynonyms(cols, SYN.exposure, isNum, taken);
+    if (map.exposure >= 0) taken[map.exposure] = true;
+    map.category = findBySynonyms(cols, SYN.category, function (c) { return c.uniq.size >= 2 && c.uniq.size <= 60 && c.numShare < 0.9; }, taken);
+    if (map.category < 0) {
+      for (var k = 0; k < cols.length; k++) {
+        var d = cols[k];
+        if (!taken[d.j] && !d.idLike && d.numShare < 0.3 && d.dateShare < 0.3 && d.uniq.size >= 2 && d.uniq.size <= 30) { map.category = d.j; break; }
+      }
+    }
+    var exposureType = 'units';
+    if (map.exposure >= 0) {
+      var ek = cols[map.exposure].key;
+      if (/premium|prime/.test(ek)) exposureType = 'premium';
+      else if (/sum|insured|tsi|capital|value/.test(ek)) exposureType = 'sum_insured';
+    }
+    return { map: map, exposureType: exposureType, notes: note };
+  }
+
+  function detectDateOrder(table, j, fmt) {
+    if (fmt === 'dmy' || fmt === 'mdy') return { order: fmt, how: 'user' };
+    var dm = 0, md = 0, amb = 0, iso = 0;
+    for (var i = 0; i < table.rows.length; i++) {
+      var v = table.rows[i][j];
+      if (!v) continue;
+      if (/^\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}/.test(v)) { iso++; continue; }
+      var m = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})/);
+      if (!m) continue;
+      var a = +m[1], b = +m[2];
+      if (a > 12 && b <= 12) dm++;
+      else if (b > 12 && a <= 12) md++;
+      else if (a <= 12 && b <= 12 && a !== b) amb++;
+    }
+    if (md > 0 && dm === 0) return { order: 'mdy', how: 'detected' };
+    if (dm > 0 && md === 0) return { order: 'dmy', how: 'detected' };
+    if (dm > 0 && md > 0) return { order: 'dmy', how: 'mixed' };
+    if (amb > 0) return { order: 'dmy', how: 'assumed' };
+    return { order: 'dmy', how: iso > 0 ? 'iso' : 'none' };
+  }
+
+  /* ---------- dataset build and data quality ---------- */
+  function buildDataset(table, map, opts) {
+    opts = opts || {};
+    var decimal = opts.decimal || 'auto';
+    var q = {
+      totalRows: table.rows.length, accepted: 0, ragged: table.ragged, delimiter: table.delimiter, headerless: table.headerless,
+      rejects: { nonNumeric: 0, negative: 0, zero: 0, duplicate: 0 },
+      examples: [], duplicatesFound: 0, missingExposure: 0, badExposure: 0, badDates: 0, dateOrder: null,
+      minT: NaN, maxT: NaN, categories: 0
+    };
+    if (map.amount < 0) return { records: [], quality: q, error: 'Choose the column that holds the claim amount.' };
+    var dOrder = map.date >= 0 ? detectDateOrder(table, map.date, opts.dateFormat || 'auto') : null;
+    q.dateOrder = dOrder;
+    var seen = new Set(), records = [], catSet = {};
+    var addExample = function (row, reason, value) { if (q.examples.length < 40) q.examples.push({ row: row, reason: reason, value: value }); };
+    for (var i = 0; i < table.rows.length; i++) {
+      var r = table.rows[i], rowNum = table.firstDataRow + i;
+      var key = r.join('\u0001');
+      var dup = seen.has(key);
+      seen.add(key);
+      if (dup) q.duplicatesFound++;
+      var raw = r[map.amount];
+      var amt = parseNumber(raw, decimal);
+      if (isNaN(amt)) { q.rejects.nonNumeric++; addExample(rowNum, raw === '' ? 'Amount is blank' : 'Amount is not a number', raw); continue; }
+      if (amt < 0) { q.rejects.negative++; addExample(rowNum, 'Negative amount (recovery or reversal)', raw); continue; }
+      if (amt === 0) { q.rejects.zero++; addExample(rowNum, 'Zero amount', raw); continue; }
+      if (dup && opts.dropDuplicates) { q.rejects.duplicate++; addExample(rowNum, 'Exact duplicate of an earlier row', ''); continue; }
+      var exp = NaN;
+      if (map.exposure >= 0) {
+        exp = parseNumber(r[map.exposure], decimal);
+        if (isNaN(exp)) q.missingExposure++;
+        else if (exp < 0) { q.badExposure++; exp = NaN; }
+      }
+      var t = NaN;
+      if (map.date >= 0) {
+        t = parseDate(r[map.date], dOrder.order, true);
+        if (isNaN(t)) { q.badDates++; addExample(rowNum, r[map.date] === '' ? 'Date is blank (kept, left out of trends)' : 'Date not recognised (kept, left out of trends)', r[map.date]); }
+        else { if (isNaN(q.minT) || t < q.minT) q.minT = t; if (isNaN(q.maxT) || t > q.maxT) q.maxT = t; }
+      }
+      var cat = map.category >= 0 ? (r[map.category] || 'Unspecified') : 'All claims';
+      catSet[cat] = true;
+      records.push({ amount: amt, exposure: exp, t: t, cat: cat, row: rowNum });
+    }
+    q.accepted = records.length;
+    q.categories = Object.keys(catSet).length;
+    return { records: records, quality: q, error: records.length ? null : 'No usable claim amounts were found in the chosen column.' };
+  }
+
+  function spanYears(minT, maxT) {
+    if (isNaN(minT) || isNaN(maxT)) return NaN;
+    return ((maxT - minT) / 86400000 + 1) / 365.25;
+  }
+
+  /* ---------- distributions ---------- */
+  function bisectQuantile(cdf, p, lo, hi) {
+    var a = lo, b = hi, i = 0;
+    while (cdf(b) < p && i < 200) { b *= 2; i++; }
+    for (i = 0; i < 200; i++) {
+      var m = Math.sqrt(Math.max(a, 1e-300) * b);
+      if (!(a > 0)) m = (a + b) / 2;
+      if (cdf(m) < p) a = m; else b = m;
+      if (b - a < 1e-13 * b) break;
+    }
+    return (a + b) / 2;
+  }
+
+  function Lognormal(mu, sigma) {
+    var m = Math.exp(mu + sigma * sigma / 2);
+    return {
+      id: 'lognormal', name: 'Lognormal', k: 2, params: { mu: mu, sigma: sigma },
+      text: 'μ = ' + mu.toFixed(3) + ', σ = ' + sigma.toFixed(3),
+      logpdf: function (x) { var z = (Math.log(x) - mu) / sigma; return -Math.log(x) - Math.log(sigma) - 0.5 * LN2PI - 0.5 * z * z; },
+      cdf: function (x) { return x <= 0 ? 0 : normCdf((Math.log(x) - mu) / sigma); },
+      sf: function (x) { return x <= 0 ? 1 : normCdf(-(Math.log(x) - mu) / sigma); },
+      quantile: function (p) { return Math.exp(mu + sigma * normInv(p)); },
+      mean: m,
+      lev: function (u) {
+        if (u <= 0) return 0; if (u === Infinity) return m;
+        return m * normCdf((Math.log(u) - mu - sigma * sigma) / sigma) + u * normCdf(-(Math.log(u) - mu) / sigma);
+      },
+      tvar: function (p) { return m * normCdf(sigma - normInv(p)) / (1 - p); },
+      sample: function (rng) { return Math.exp(mu + sigma * rng.normal()); }
+    };
+  }
+  function Exponential(theta) {
+    return {
+      id: 'exponential', name: 'Exponential', k: 1, params: { theta: theta }, text: 'mean = ' + theta.toFixed(1),
+      logpdf: function (x) { return -Math.log(theta) - x / theta; },
+      cdf: function (x) { return x <= 0 ? 0 : -Math.expm1(-x / theta); },
+      sf: function (x) { return x <= 0 ? 1 : Math.exp(-x / theta); },
+      quantile: function (p) { return -theta * Math.log(1 - p); },
+      mean: theta,
+      lev: function (u) { if (u <= 0) return 0; if (u === Infinity) return theta; return theta * (-Math.expm1(-u / theta)); },
+      tvar: function (p) { return -theta * Math.log(1 - p) + theta; },
+      sample: function (rng) { return -theta * Math.log(rng.next()); }
+    };
+  }
+  function Gamma(k, theta) {
+    var lg = lgamma(k), cdf = function (x) { return x <= 0 ? 0 : gammaP(k, x / theta); };
+    return {
+      id: 'gamma', name: 'Gamma', k: 2, params: { shape: k, scale: theta },
+      text: 'shape = ' + k.toFixed(3) + ', scale = ' + theta.toFixed(1),
+      logpdf: function (x) { return -lg - k * Math.log(theta) + (k - 1) * Math.log(x) - x / theta; },
+      cdf: cdf,
+      sf: function (x) { return x <= 0 ? 1 : gammaQ(k, x / theta); },
+      quantile: function (p) { return bisectQuantile(cdf, p, 0, k * theta + theta); },
+      mean: k * theta,
+      lev: function (u) {
+        if (u <= 0) return 0; if (u === Infinity) return k * theta;
+        return k * theta * gammaP(k + 1, u / theta) + u * gammaQ(k, u / theta);
+      },
+      tvar: function (p) { var q = bisectQuantile(cdf, p, 0, k * theta + theta); return k * theta * gammaQ(k + 1, q / theta) / (1 - p); },
+      sample: function (rng) { return theta * rng.gamma(k); }
+    };
+  }
+  function Weibull(k, lam) {
+    var g1 = Math.exp(lgamma(1 + 1 / k));
+    var cdf = function (x) { return x <= 0 ? 0 : -Math.expm1(-Math.pow(x / lam, k)); };
+    return {
+      id: 'weibull', name: 'Weibull', k: 2, params: { shape: k, scale: lam },
+      text: 'shape = ' + k.toFixed(3) + ', scale = ' + lam.toFixed(1),
+      logpdf: function (x) { return Math.log(k) - Math.log(lam) + (k - 1) * (Math.log(x) - Math.log(lam)) - Math.pow(x / lam, k); },
+      cdf: cdf,
+      sf: function (x) { return x <= 0 ? 1 : Math.exp(-Math.pow(x / lam, k)); },
+      quantile: function (p) { return lam * Math.pow(-Math.log(1 - p), 1 / k); },
+      mean: lam * g1,
+      lev: function (u) {
+        if (u <= 0) return 0; if (u === Infinity) return lam * g1;
+        var s = Math.pow(u / lam, k);
+        return lam * g1 * gammaP(1 + 1 / k, s) + u * Math.exp(-s);
+      },
+      tvar: function (p) { var q = lam * Math.pow(-Math.log(1 - p), 1 / k); return lam * g1 * gammaQ(1 + 1 / k, Math.pow(q / lam, k)) / (1 - p); },
+      sample: function (rng) { return lam * Math.pow(-Math.log(rng.next()), 1 / k); }
+    };
+  }
+  function Pareto(xm, alpha) {
+    return {
+      id: 'pareto', name: 'Pareto', k: 2, params: { xm: xm, alpha: alpha },
+      text: 'xₘ = ' + xm.toFixed(1) + ', α = ' + alpha.toFixed(3),
+      logpdf: function (x) { return Math.log(alpha) + alpha * Math.log(xm) - (alpha + 1) * Math.log(x); },
+      cdf: function (x) { return x <= xm ? 0 : 1 - Math.pow(xm / x, alpha); },
+      sf: function (x) { return x <= xm ? 1 : Math.pow(xm / x, alpha); },
+      quantile: function (p) { return xm * Math.pow(1 - p, -1 / alpha); },
+      mean: alpha > 1 ? alpha * xm / (alpha - 1) : Infinity,
+      lev: function (u) {
+        if (u <= 0) return 0; if (u <= xm) return u;
+        if (u === Infinity) return alpha > 1 ? alpha * xm / (alpha - 1) : Infinity;
+        if (Math.abs(alpha - 1) < 1e-9) return xm + xm * Math.log(u / xm);
+        return xm + Math.pow(xm, alpha) * (Math.pow(u, 1 - alpha) - Math.pow(xm, 1 - alpha)) / (1 - alpha);
+      },
+      tvar: function (p) { return alpha > 1 ? xm * Math.pow(1 - p, -1 / alpha) * alpha / (alpha - 1) : Infinity; },
+      sample: function (rng) { return xm * Math.pow(rng.next(), -1 / alpha); }
+    };
+  }
+
+  function fitAll(x) {
+    var n = x.length;
+    if (n < 8) return [];
+    var lx = new Float64Array(n), i, mx = 0, mn = Infinity;
+    for (i = 0; i < n; i++) { lx[i] = Math.log(x[i]); if (x[i] > mx) mx = x[i]; if (x[i] < mn) mn = x[i]; }
+    var mean0 = mean(x), mlx = mean(lx);
+    var out = [];
+    /* lognormal */
+    var s2 = 0; for (i = 0; i < n; i++) s2 += (lx[i] - mlx) * (lx[i] - mlx);
+    var sigma = Math.sqrt(s2 / n);
+    if (sigma > 1e-9) out.push(Lognormal(mlx, sigma));
+    /* exponential */
+    out.push(Exponential(mean0));
+    /* gamma */
+    var s = Math.log(mean0) - mlx;
+    if (s > 1e-9) {
+      var k = (3 - s + Math.sqrt((s - 3) * (s - 3) + 24 * s)) / (12 * s);
+      for (i = 0; i < 80; i++) {
+        var f = Math.log(k) - digamma(k) - s, fp = 1 / k - trigamma(k);
+        var kn = k - f / fp;
+        if (!(kn > 0)) kn = k / 2;
+        if (Math.abs(kn - k) < 1e-12 * k) { k = kn; break; }
+        k = kn;
+      }
+      if (isFinite(k) && k > 0) out.push(Gamma(k, mean0 / k));
+    }
+    /* weibull */
+    var ly = new Float64Array(n), my = 0;
+    for (i = 0; i < n; i++) { ly[i] = lx[i] - Math.log(mx); my += ly[i]; }
+    my /= n;
+    var vly = 0; for (i = 0; i < n; i++) vly += (ly[i] - my) * (ly[i] - my);
+    var sdly = Math.sqrt(vly / n);
+    if (sdly > 1e-9) {
+      var wk = (Math.PI / Math.sqrt(6)) / sdly;
+      for (var it = 0; it < 200; it++) {
+        var s0 = 0, s1 = 0, s22 = 0;
+        for (i = 0; i < n; i++) { var p = Math.exp(wk * ly[i]); s0 += p; s1 += p * ly[i]; s22 += p * ly[i] * ly[i]; }
+        var fw = s1 / s0 - 1 / wk - my;
+        var fwp = (s22 * s0 - s1 * s1) / (s0 * s0) + 1 / (wk * wk);
+        var wn = wk - fw / fwp;
+        if (!(wn > 0)) wn = wk / 2;
+        if (wn > 200) wn = 200;
+        if (Math.abs(wn - wk) < 1e-11 * wk) { wk = wn; break; }
+        wk = wn;
+      }
+      var ss = 0; for (i = 0; i < n; i++) ss += Math.exp(wk * ly[i]);
+      var wl = mx * Math.pow(ss / n, 1 / wk);
+      if (isFinite(wk) && isFinite(wl) && wl > 0) out.push(Weibull(wk, wl));
+    }
+    /* pareto type I */
+    var sl = 0; for (i = 0; i < n; i++) sl += lx[i] - Math.log(mn);
+    if (sl > 1e-9) out.push(Pareto(mn, n / sl));
+    var sorted = sortedCopy(x);
+    var fits = out.map(function (d) {
+      var ll = 0;
+      for (var j = 0; j < n; j++) ll += d.logpdf(x[j]);
+      var ks = 0;
+      for (var m2 = 0; m2 < n; m2++) {
+        var F = d.cdf(sorted[m2]);
+        ks = Math.max(ks, (m2 + 1) / n - F, F - m2 / n);
+      }
+      return { id: d.id, name: d.name, dist: d, k: d.k, loglik: ll, aic: 2 * d.k - 2 * ll, bic: d.k * Math.log(n) - 2 * ll, ks: ks };
+    });
+    fits = fits.filter(function (f) { return isFinite(f.aic); });
+    fits.sort(function (a, b) { return a.aic - b.aic; });
+    fits.forEach(function (f) { f.dAIC = f.aic - fits[0].aic; });
+    return fits;
+  }
+
+  /* ---------- tail risk ---------- */
+  function empiricalRisk(sorted, p) {
+    var n = sorted.length;
+    var v = quantileSorted(sorted, p);
+    var s = 0, c = 0;
+    for (var i = n - 1; i >= 0 && sorted[i] >= v; i--) { s += sorted[i]; c++; }
+    return { var: v, tvar: c ? s / c : v, tailCount: c };
+  }
+
+  function fitGPD(sorted, thrProb) {
+    thrProb = thrProb || 0.9;
+    var n = sorted.length, u = quantileSorted(sorted, thrProb), ex = [];
+    for (var i = 0; i < n; i++) if (sorted[i] > u) ex.push(sorted[i] - u);
+    var N = ex.length;
+    if (N < 20) return null;
+    ex.sort(function (a, b) { return a - b; });
+    var a0 = 0, a1 = 0;
+    for (var j = 0; j < N; j++) { a0 += ex[j]; a1 += (1 - (j + 1 - 0.35) / N) * ex[j]; }
+    a0 /= N; a1 /= N;
+    var den = a0 - 2 * a1;
+    if (!(den > 0)) return null;
+    var k = a0 / den - 2, sigma = 2 * a0 * a1 / den, xi = -k;
+    if (!(sigma > 0) || !isFinite(xi)) return null;
+    var varF = function (p) {
+      var r = (n / N) * (1 - p);
+      return Math.abs(xi) < 1e-8 ? u - sigma * Math.log(r) : u + (sigma / xi) * (Math.pow(r, -xi) - 1);
+    };
+    return {
+      u: u, thrProb: thrProb, N: N, n: n, xi: xi, sigma: sigma,
+      var: varF,
+      es: function (p) { return xi < 1 ? (varF(p) + sigma - xi * u) / (1 - xi) : Infinity; }
+    };
+  }
+
+  /* ---------- layers and deductibles ---------- */
+  function layerSplit(x, d, L) {
+    var below = 0, layer = 0, above = 0, hits = 0, full = 0, n = x.length;
+    for (var i = 0; i < n; i++) {
+      var v = x[i];
+      below += Math.min(v, d);
+      var ex = v - d;
+      if (ex > 0) {
+        hits++;
+        var c = Math.min(ex, L);
+        layer += c;
+        if (ex >= L) full++;
+        if (L !== Infinity) above += Math.max(0, ex - L);
+      }
+    }
+    return { below: below, layer: layer, above: above, hits: hits, full: full, n: n, meanLayer: layer / n };
+  }
+  function empiricalLEV(x, u) {
+    var s = 0;
+    for (var i = 0; i < x.length; i++) s += Math.min(x[i], u);
+    return s / x.length;
+  }
+
+  /* ---------- aggregate simulation ---------- */
+  function simulateAggregate(o) {
+    var rng = o.rng, out = new Float64Array(o.nSims), sample = o.sample;
+    var shape = o.phi > 0 ? 1 / o.phi : 0;
+    for (var i = 0; i < o.nSims; i++) {
+      var lam = o.lambda;
+      if (o.phi > 0) lam = o.lambda * rng.gamma(shape) / shape;
+      var n = rng.poisson(lam), s = 0;
+      for (var j = 0; j < n; j++) s += sample(rng);
+      out[i] = s;
+    }
+    return out;
+  }
+  function summarizeAggregate(sims, levels) {
+    var s = sortedCopy(sims), n = s.length, m = mean(s), sd = sdev(s);
+    var r = { n: n, mean: m, sd: sd, se: sd / Math.sqrt(n), sorted: s, levels: {} };
+    (levels || [0.9, 0.95, 0.99, 0.995]).forEach(function (p) {
+      var k = Math.min(n - 1, Math.floor(p * n));
+      var t = 0;
+      for (var i = k; i < n; i++) t += s[i];
+      r.levels[p] = { var: s[k], tvar: t / (n - k), tailCount: n - k };
+    });
+    return r;
+  }
+
+  /* ---------- credibility, trend, pricing ---------- */
+  function fullCredibility(P, k, cv) {
+    var z = normInv((1 + P) / 2);
+    return (z / k) * (z / k) * (1 + cv * cv);
+  }
+  function credibilityZ(n, nFull) { return nFull > 0 ? Math.min(1, Math.sqrt(n / nFull)) : 1; }
+
+  var T95 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+  function tCrit95(df) { return df < 1 ? NaN : df <= 30 ? T95[df - 1] : 1.96; }
+
+  function logLinearTrend(pts) {
+    var P = pts.filter(function (p) { return p.y > 0 && isFinite(p.y); });
+    var n = P.length;
+    if (n < 3) return null;
+    var xb = 0, yb = 0, i;
+    for (i = 0; i < n; i++) { xb += P[i].x; yb += Math.log(P[i].y); }
+    xb /= n; yb /= n;
+    var sxx = 0, sxy = 0, syy = 0;
+    for (i = 0; i < n; i++) {
+      var dx = P[i].x - xb, dy = Math.log(P[i].y) - yb;
+      sxx += dx * dx; sxy += dx * dy; syy += dy * dy;
+    }
+    if (!(sxx > 0)) return null;
+    var slope = sxy / sxx, icpt = yb - slope * xb;
+    var sse = Math.max(0, syy - slope * sxy);
+    var se = n > 2 ? Math.sqrt(sse / (n - 2) / sxx) : NaN;
+    var t = tCrit95(n - 2);
+    return {
+      n: n, slope: slope, intercept: icpt, r2: syy > 0 ? 1 - sse / syy : 1, se: se,
+      annual: Math.exp(slope) - 1,
+      low: Math.exp(slope - t * se) - 1, high: Math.exp(slope + t * se) - 1,
+      fit: function (x) { return Math.exp(icpt + slope * x); }
+    };
+  }
+
+  function periodKey(t, gran) {
+    var d = new Date(t), y = d.getUTCFullYear(), m = d.getUTCMonth();
+    return gran === 'year' ? y : gran === 'quarter' ? y * 4 + Math.floor(m / 3) : y * 12 + m;
+  }
+  function periodStart(key, gran) {
+    if (gran === 'year') return Date.UTC(key, 0, 1);
+    if (gran === 'quarter') return Date.UTC(Math.floor(key / 4), (key % 4) * 3, 1);
+    return Date.UTC(Math.floor(key / 12), key % 12, 1);
+  }
+  function periodLabel(key, gran) {
+    if (gran === 'year') return String(key);
+    if (gran === 'quarter') return Math.floor(key / 4) + ' Q' + (key % 4 + 1);
+    var m = key % 12 + 1;
+    return Math.floor(key / 12) + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function pickGranularity(minT, maxT) {
+    var yrs = spanYears(minT, maxT);
+    return yrs >= 3 ? 'year' : yrs >= 0.75 ? 'quarter' : 'month';
+  }
+  function aggregatePeriods(records, gran, minT, maxT) {
+    var map = {};
+    records.forEach(function (r) {
+      if (isNaN(r.t)) return;
+      var k = periodKey(r.t, gran);
+      var p = map[k] || (map[k] = { key: k, n: 0, total: 0, exposure: 0, expN: 0 });
+      p.n++; p.total += r.amount;
+      if (!isNaN(r.exposure)) { p.exposure += r.exposure; p.expN++; }
+    });
+    var k0 = periodKey(minT, gran), k1 = periodKey(maxT, gran), out = [];
+    var unit = gran === 'year' ? 1 : gran === 'quarter' ? 0.25 : 1 / 12;
+    for (var k = k0; k <= k1; k++) {
+      var p = map[k] || { key: k, n: 0, total: 0, exposure: 0, expN: 0 };
+      p.label = periodLabel(k, gran);
+      p.start = periodStart(k, gran);
+      p.end = periodStart(k + 1, gran) - 1;
+      p.mean = p.n ? p.total / p.n : NaN;
+      p.xYears = (k - k0) * unit;
+      p.complete = true;
+      out.push(p);
+    }
+    if (out.length) {
+      var last = out[out.length - 1], len = last.end - last.start;
+      if (maxT < last.end - 0.15 * len) last.complete = false;
+    }
+    return { periods: out, unit: unit };
+  }
+
+  function priceIndication(o) {
+    var r = {};
+    var yearsTrend = o.trendYears || 0, f = Math.pow(1 + (o.trend || 0), yearsTrend);
+    r.trendFactor = f;
+    r.permissible = 1 - o.expense - o.profit;
+    r.nFull = fullCredibility(o.P, o.k, o.cv);
+    r.Z = credibilityZ(o.nClaims, r.nFull);
+    if (o.premium > 0) {
+      r.lossRatio = o.totalLoss / o.premium;
+      r.trendedLR = r.lossRatio * f;
+      r.indicated = r.permissible > 0 ? r.trendedLR / r.permissible - 1 : NaN;
+      r.weighted = r.Z * r.indicated + (1 - r.Z) * (o.prior || 0);
+    }
+    return r;
+  }
+
+  /* ---------- histogram helpers ---------- */
+  function logHistogram(sorted, nb) {
+    var n = sorted.length, lo = Math.log(sorted[0]), hi = Math.log(sorted[n - 1]);
+    if (!(hi > lo)) { lo -= 0.5; hi += 0.5; }
+    var w = (hi - lo) / nb, edges = [], counts = new Array(nb).fill(0), i;
+    for (i = 0; i <= nb; i++) edges.push(Math.exp(lo + i * w));
+    for (i = 0; i < n; i++) {
+      var b = Math.min(nb - 1, Math.floor((Math.log(sorted[i]) - lo) / w));
+      counts[b]++;
+    }
+    return { edges: edges, counts: counts };
+  }
+  function niceNum(range, round) {
+    var exp = Math.floor(Math.log10(range)), f = range / Math.pow(10, exp), nf;
+    if (round) nf = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10;
+    else nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return nf * Math.pow(10, exp);
+  }
+  function niceTicks(min, max, count) {
+    if (!(max > min)) { max = min + 1; }
+    var range = niceNum(max - min, false), step = niceNum(range / Math.max(1, (count || 5) - 1), true);
+    var lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, out = [];
+    for (var v = lo; v <= hi + step * 0.5; v += step) out.push(+v.toPrecision(12));
+    return out;
+  }
+  function logTicks(min, max) {
+    var out = [], e0 = Math.floor(Math.log10(min)), e1 = Math.ceil(Math.log10(max));
+    var mults = [1, 2, 5];
+    for (var e = e0; e <= e1; e++) {
+      for (var m = 0; m < mults.length; m++) {
+        var v = mults[m] * Math.pow(10, e);
+        if (v >= min * 0.999 && v <= max * 1.001) out.push(v);
+      }
+    }
+    if (out.length > 9) out = out.filter(function (v) { return Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9; });
+    return out;
+  }
+  function niceRound(v) {
+    if (!(v > 0) || !isFinite(v)) return 0;
+    var e = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+    return Math.round(v / e) * e;
+  }
+
+  /* ---------- reserving: triangles, chain ladder, Mack, Bornhuetter-Ferguson ---------- */
+  function isConsecutiveInts(a) {
+    if (a.length < 3) return false;
+    for (var i = 0; i < a.length; i++) { if (isNaN(a[i]) || Math.floor(a[i]) !== a[i]) return false; if (i && a[i] !== a[i - 1] + 1) return false; }
+    return a[0] === 0 || a[0] === 1;
+  }
+  function parseTriangle(text, kind) {
+    text = String(text || '');
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    text = text.replace(/\r\n?/g, '\n');
+    if (!text.trim()) throw new Error('The triangle is empty.');
+    var delim = detectDelimiter(text);
+    var rows = parseDelimited(text, delim, 0).filter(function (r) { return r.join('').trim() !== ''; }).map(function (r) { return r.map(function (c) { return c.trim(); }); });
+    if (rows.length < 3) throw new Error('A triangle needs a header and at least 3 origin years.');
+    var warnings = [], labels = [], mat = [], i, j, first = rows[0];
+    var isLong = first.length === 3 && /orig|acc|year|ay|cohort/i.test(first[0]) && /dev|age|lag|period|delay/i.test(first[1]);
+    if (isLong) {
+      var order = [], map = {}, devSet = {};
+      rows.slice(1).forEach(function (r) {
+        var dv = parseNumber(r[1], 'auto'), v = parseNumber(r[2], 'auto');
+        if (isNaN(dv)) return;
+        if (!(r[0] in map)) { map[r[0]] = {}; order.push(r[0]); }
+        if (!isNaN(v)) map[r[0]][dv] = v;
+        devSet[dv] = true;
+      });
+      var devs = Object.keys(devSet).map(Number).sort(function (a, b) { return a - b; });
+      if (devs.length < 3) throw new Error('Long format needs at least 3 development periods.');
+      order.forEach(function (lab) {
+        var row = devs.map(function (d) { return d in map[lab] ? map[lab][d] : NaN; });
+        labels.push(lab); mat.push(row);
+      });
+    } else {
+      var restNums = first.slice(1).map(function (c) { return parseNumber(c, 'auto'); });
+      var header = isNaN(parseNumber(first[0], 'auto')) || isConsecutiveInts(restNums);
+      var body = header ? rows.slice(1) : rows;
+      body.forEach(function (r, ri) {
+        labels.push(r[0] === '' ? 'Row ' + (ri + 1) : r[0]);
+        mat.push(r.slice(1).map(function (c) { var v = parseNumber(c, 'auto'); if (c !== '' && isNaN(v)) warnings.push('Row "' + r[0] + '": "' + c + '" is not a number and was treated as missing.'); return v; }));
+      });
+    }
+    var m = mat.length, lens = [], tri = [];
+    for (i = 0; i < m; i++) {
+      var row = mat[i], L = row.length;
+      while (L > 0 && isNaN(row[L - 1])) L--;
+      if (L === 0) throw new Error('Origin "' + labels[i] + '" has no values.');
+      for (j = 0; j < L; j++) if (isNaN(row[j])) throw new Error('Origin "' + labels[i] + '" has a gap at development period ' + (j + 1) + '. Fill it or clear the cells after it.');
+      lens.push(L); tri.push(row.slice(0, L));
+    }
+    if (lens[0] < lens[m - 1] && lens[0] === Math.min.apply(null, lens)) {
+      labels.reverse(); tri.reverse(); lens.reverse(); warnings.push('Origin years were listed newest first. They were reversed to oldest first.');
+    }
+    var n = Math.max.apply(null, lens);
+    if (n < 3) throw new Error('A triangle needs at least 3 development periods.');
+    if (kind === 'incremental') tri = tri.map(function (r) { var c = 0; return r.map(function (v) { c += v; return c; }); });
+    var neg = false, dec = false;
+    tri.forEach(function (r, ri) { r.forEach(function (v, k) { if (v < 0) neg = true; if (k && v < r[k - 1] - 1e-9) dec = true; }); });
+    if (neg) warnings.push('Some values are negative. Chain ladder can behave badly with negative cumulative amounts.');
+    if (dec && kind !== 'incremental') warnings.push('Some rows decrease from one period to the next. If the values are incremental payments, choose Incremental.');
+    var regular = m === n;
+    for (i = 0; i < m && regular; i++) if (lens[i] !== n - i) regular = false;
+    return { labels: labels, tri: tri, m: m, n: n, lens: lens, regular: regular, warnings: warnings };
+  }
+
+  function chainLadder(T, o) {
+    o = o || {};
+    var tri = T.tri, m = tri.length, n = T.n, tail = o.tail > 0 ? o.tail : 1, avg = o.avg === 'simple' ? 'simple' : 'volume';
+    var fv = [], fs = [], f = [], i, j, k;
+    for (j = 0; j < n - 1; j++) {
+      var num = 0, den = 0, rs = 0, c = 0;
+      for (i = 0; i < m; i++) if (tri[i].length >= j + 2 && tri[i][j] > 0) { num += tri[i][j + 1]; den += tri[i][j]; rs += tri[i][j + 1] / tri[i][j]; c++; }
+      fv.push(den > 0 ? num / den : 1); fs.push(c ? rs / c : 1); f.push(avg === 'simple' ? fs[j] : fv[j]);
+    }
+    var cdf = new Array(n), acc = tail;
+    cdf[n - 1] = tail;
+    for (j = n - 2; j >= 0; j--) { acc *= f[j]; cdf[j] = acc; }
+    /* Mack (1993) standard errors: volume-weighted factors, regular triangle only */
+    var sig2 = [], mack = T.regular && avg === 'volume' && n >= 3;
+    if (mack) {
+      for (j = 0; j < n - 1; j++) {
+        var cnt = 0, ss = 0;
+        for (i = 0; i < m; i++) if (tri[i].length >= j + 2) { cnt++; var r = tri[i][j + 1] / tri[i][j] - fv[j]; ss += tri[i][j] * r * r; }
+        sig2.push(cnt > 1 ? ss / (cnt - 1) : NaN);
+      }
+      if (n >= 4) sig2[n - 2] = Math.min(sig2[n - 3] * sig2[n - 3] / sig2[n - 4], Math.min(sig2[n - 4], sig2[n - 3]));
+      else sig2[n - 2] = sig2[n - 3];
+    }
+    var proj = [], ultP = [], S = [];
+    for (i = 0; i < m; i++) {
+      var L = tri[i].length, row = new Array(n);
+      for (k = 0; k < L; k++) row[k] = tri[i][k];
+      for (k = L; k < n; k++) row[k] = row[k - 1] * f[k - 1];
+      proj.push(row); ultP.push(row[n - 1]);
+    }
+    if (mack) for (k = 0; k < n - 1; k++) { var sk = 0; for (i = 0; i <= n - k - 2; i++) sk += tri[i][k]; S.push(sk); }
+    var rows = [], tot = { latest: 0, ult: 0, reserve: 0, se: NaN, cv: NaN }, mseTot = 0;
+    for (i = 0; i < m; i++) {
+      var Li = tri[i].length, latest = tri[i][Li - 1], ult = latest * cdf[Li - 1] ;
+      var se = NaN;
+      if (mack) {
+        var mse = 0;
+        for (k = Li - 1; k <= n - 2; k++) mse += (sig2[k] / (f[k] * f[k])) * (1 / proj[i][k] + 1 / S[k]);
+        mse *= ultP[i] * ultP[i];
+        var cross = 0, later = 0, term = 0;
+        for (var l = i + 1; l < m; l++) later += ultP[l];
+        for (k = Li - 1; k <= n - 2; k++) term += 2 * sig2[k] / (f[k] * f[k]) / S[k];
+        cross = ultP[i] * later * term;
+        mseTot += mse + cross;
+        se = Math.sqrt(Math.max(0, mse)) * tail;
+      }
+      rows.push({ label: T.labels[i], latest: latest, dev: 1 / cdf[Li - 1], ult: ult, reserve: ult - latest, se: se, cv: ult - latest > 0 ? se / (ult - latest) : NaN, age: Li });
+      tot.latest += latest; tot.ult += ult; tot.reserve += ult - latest;
+    }
+    if (mack) { tot.se = Math.sqrt(Math.max(0, mseTot)) * tail; tot.cv = tot.reserve > 0 ? tot.se / tot.reserve : NaN; }
+    return { factors: f, volume: fv, simple: fs, sig2: sig2, cdf: cdf, rows: rows, totals: tot, tail: tail, avg: avg, mack: mack };
+  }
+
+  function reserveQuantile(mean, se, p) {
+    if (!(mean > 0) || !(se > 0)) return mean;
+    var s2 = Math.log(1 + (se / mean) * (se / mean));
+    return Math.exp(Math.log(mean) - s2 / 2 + Math.sqrt(s2) * normInv(p));
+  }
+
+  function bornhuetterFerguson(cl, apriori) {
+    var out = [], tot = { ult: 0, reserve: 0, latest: 0 };
+    cl.rows.forEach(function (r, i) {
+      var ap = apriori[i];
+      if (!(ap >= 0)) { out.push(null); return; }
+      var res = ap * (1 - r.dev);
+      out.push({ ult: r.latest + res, reserve: res });
+      tot.ult += r.latest + res; tot.reserve += res; tot.latest += r.latest;
+    });
+    var complete = out.every(function (o) { return o !== null; });
+    return { rows: out, totals: complete ? tot : null };
+  }
+
+  /* ---------- bootstrap intervals ---------- */
+  function bootstrapStats(sorted, B, rng, layer) {
+    var n = sorted.length, counts = new Int32Array(n), rs = new Float64Array(n);
+    var d = layer ? layer.d : 0, L = layer ? layer.L : Infinity;
+    var out = { B: B, mean: [], p90: [], p95: [], p99: [], top10: [], layer: [] }, topN = Math.max(1, Math.ceil(n * 0.1));
+    for (var b = 0; b < B; b++) {
+      counts.fill(0);
+      for (var i = 0; i < n; i++) counts[Math.floor(rng.next() * n)]++;
+      var pos = 0, sum = 0, lay = 0;
+      for (var j = 0; j < n; j++) {
+        var c = counts[j];
+        if (!c) continue;
+        var v = sorted[j], lv = Math.min(Math.max(v - d, 0), L);
+        for (var t = 0; t < c; t++) { rs[pos++] = v; }
+        sum += v * c; lay += lv * c;
+      }
+      var tops = 0;
+      for (var q = n - topN; q < n; q++) tops += rs[q];
+      out.mean.push(sum / n); out.p90.push(quantileSorted(rs, 0.9)); out.p95.push(quantileSorted(rs, 0.95)); out.p99.push(quantileSorted(rs, 0.99));
+      out.top10.push(sum > 0 ? tops / sum : 0); out.layer.push(lay / n);
+    }
+    return out;
+  }
+  function percentileInterval(arr, level) {
+    var s = sortedCopy(arr), a = (1 - (level || 0.95)) / 2;
+    return [quantileSorted(s, a), quantileSorted(s, 1 - a)];
+  }
+
+  /* ---------- demo data ---------- */
+  function iso(t) {
+    var d = new Date(t), m = d.getUTCMonth() + 1, dd = d.getUTCDate();
+    return d.getUTCFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  function makeDemoCSV(seed) {
+    var rng = makeRng(seed || 2026);
+    var lobs = [
+      { name: 'Motor', rate: 110, mu: 7.9, sig: 1.05 },
+      { name: 'Property', rate: 60, mu: 9.0, sig: 1.45 },
+      { name: 'Health', rate: 140, mu: 6.7, sig: 0.9 },
+      { name: 'Liability', rate: 25, mu: 9.6, sig: 1.7 }
+    ];
+    var rows = [], y, i;
+    for (y = 0; y < 5; y++) {
+      lobs.forEach(function (l) {
+        var n = rng.poisson(l.rate * Math.pow(1.03, y));
+        for (i = 0; i < n; i++) {
+          var day = Math.floor(rng.next() * 365);
+          var t = Date.UTC(2021 + y, 0, 1) + day * 86400000;
+          var amt = Math.round(Math.exp(l.mu + l.sig * rng.normal()) * Math.pow(1.06, y + day / 365));
+          rows.push({ t: t, line: l.name, amt: String(Math.max(1, amt)), date: iso(t) });
+        }
+      });
+    }
+    rows.sort(function (a, b) { return a.t - b.t; });
+    rows.forEach(function (r, idx) { r.id = String(100001 + idx); });
+    rows[40].amt = '0';
+    rows[300].amt = '';
+    rows[700].date = '31/02/2023';
+    rows[1200].amt = '-250';
+    var dup = Object.assign({}, rows[900]);
+    rows.splice(901, 0, dup);
+    var lines = ['claim_id,date_of_loss,line,claim_amount'];
+    rows.forEach(function (r) { lines.push([r.id, r.date, r.line, r.amt].join(',')); });
+    return lines.join('\n');
+  }
+
+  return {
+    lgamma: lgamma, digamma: digamma, trigamma: trigamma, gammaP: gammaP, gammaQ: gammaQ, normCdf: normCdf, normInv: normInv,
+    makeRng: makeRng, mean: mean, sdev: sdev, sum: sum, sortedCopy: sortedCopy, quantileSorted: quantileSorted,
+    gini: gini, lorenz: lorenz, describe: describe,
+    parseNumber: parseNumber, parseDate: parseDate, parseDelimited: parseDelimited, parseTable: parseTable,
+    detectMapping: detectMapping, buildDataset: buildDataset, spanYears: spanYears, normKey: normKey,
+    Lognormal: Lognormal, Exponential: Exponential, Gamma: Gamma, Weibull: Weibull, Pareto: Pareto, fitAll: fitAll,
+    empiricalRisk: empiricalRisk, fitGPD: fitGPD, layerSplit: layerSplit, empiricalLEV: empiricalLEV,
+    simulateAggregate: simulateAggregate, summarizeAggregate: summarizeAggregate,
+    fullCredibility: fullCredibility, credibilityZ: credibilityZ, logLinearTrend: logLinearTrend,
+    aggregatePeriods: aggregatePeriods, pickGranularity: pickGranularity, priceIndication: priceIndication,
+    logHistogram: logHistogram, niceTicks: niceTicks, logTicks: logTicks, niceRound: niceRound, makeDemoCSV: makeDemoCSV,
+    parseTriangle: parseTriangle, chainLadder: chainLadder, reserveQuantile: reserveQuantile, bornhuetterFerguson: bornhuetterFerguson,
+    bootstrapStats: bootstrapStats, percentileInterval: percentileInterval
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = AOS;
+
+</script>
+<script>
+/* ActuaryOS interface. Depends on AOS (engine.js). */
+(function () {
+  'use strict';
+  var A = AOS;
+
+  /* ---------- state ---------- */
+  var S = {
+    table: null, map: { amount: -1, date: -1, category: -1, exposure: -1 },
+    set: { currency: 'USD', expType: 'premium', totalExp: '', decimal: 'auto', dateFmt: 'auto', dropDup: false, years: '' },
+    tab: 'overview', source: '', demo: false, ready: false,
+    ui: { sevFit: '', lay: { d: '', L: '' }, sim: { lambda: '', phi: '', infl: '0', src: '', seed: 20261125 }, pr: { expense: '25', profit: '5', trend: '5', trendYears: '', prem: '', prior: '0', P: '90', k: '5' } },
+    sim: null, boot: null,
+    tri: { text: '', kind: 'incremental', avg: 'volume', tail: '1', elr: '', prem: {}, T: null, cl: null, err: '', example: false, source: '', pasteOpen: false }
+  };
+  var TABS = [['overview', 'Overview'], ['data-quality', 'Data quality'], ['severity', 'Claim sizes'], ['tail-risk', 'Tail risk'], ['layers', 'Layers'], ['simulation', 'Simulation'], ['trends', 'Trends'], ['pricing', 'Pricing'], ['reserving', 'Reserving'], ['review', 'Review notes'], ['method', 'Method']];
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function fmtN(n) { return isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—'; }
+  function fmtD(n, d) { return isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; }
+  function pct(x, d) { return isFinite(x) ? (x * 100).toFixed(d === undefined ? 1 : d) + '%' : '—'; }
+  function spct(x, d) { return isFinite(x) ? (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d === undefined ? 1 : d) + '%' : '—'; }
+  function sym() { return { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', XOF: 'FCFA ', none: '' }[S.set.currency] || ''; }
+  function money(n) {
+    if (!isFinite(n)) return n === Infinity ? 'No limit' : '—';
+    var a = Math.abs(n), s = n < 0 ? '−' : '', v;
+    if (a >= 1e9) v = (a / 1e9).toFixed(2) + 'B';
+    else if (a >= 1e6) v = (a / 1e6).toFixed(2) + 'M';
+    else if (a >= 1e4) v = (a / 1e3).toFixed(1) + 'K';
+    else if (a >= 100) v = Math.round(a).toLocaleString('en-US');
+    else v = a.toFixed(2);
+    return s + sym() + v;
+  }
+  function moneyFull(n) { return isFinite(n) ? (n < 0 ? '−' : '') + sym() + Math.round(Math.abs(n)).toLocaleString('en-US') : '—'; }
+  function num(v) { var x = A.parseNumber(v, 'auto'); return isNaN(x) ? NaN : x; }
+  function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function bsearchGE(sorted, x) { var lo = 0, hi = sorted.length; while (lo < hi) { var m = (lo + hi) >> 1; if (sorted[m] < x) lo = m + 1; else hi = m; } return lo; }
+  function dateStr(t) { return isNaN(t) ? '' : new Date(t).toISOString().slice(0, 10); }
+  function live(msg) { $('live').textContent = msg; }
+  function chip(kind, text) { return '<span class="chip ' + kind + '"><i aria-hidden="true">' + (kind === 'ok' ? '✓' : kind === 'warn' ? '!' : kind === 'crit' ? '×' : 'i') + '</i>' + esc(text) + '</span>'; }
+  function stat(k, v, s) { return '<div class="stat"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>'; }
+  function tableHTML(heads, rows, numFrom) {
+    var h = '<table class="tbl"><thead><tr>' + heads.map(function (x, i) { return '<th scope="col"' + (i >= numFrom ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + r.c.map(function (c, i) { return '<td' + (i >= numFrom ? ' class="num"' : '') + '>' + (typeof c === 'object' && c !== null && c.html ? c.html : esc(c)) + '</td>'; }).join('') + '</tr>'; });
+    return h + '</tbody></table>';
+  }
+  function tableView(heads, rows) { return '<details class="tv"><summary>Show as table</summary><div class="tw">' + tableHTML(heads, rows, 1) + '</div></details>'; }
+
+  /* ---------- tooltip ---------- */
+  var tipEl = $('tip');
+  function showTip(o, x, y) {
+    tipEl.textContent = '';
+    if (o.t) tipEl.appendChild(mk('div', 'tt', o.t));
+    (o.r || []).forEach(function (r) {
+      var row = mk('div', 'tr');
+      if (r[2]) { var k = mk('span', 'tk'); k.style.background = r[2]; row.appendChild(k); }
+      row.appendChild(mk('span', 'tv', r[1]));
+      row.appendChild(mk('span', 'tl', r[0]));
+      tipEl.appendChild(row);
+    });
+    tipEl.hidden = false;
+    var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    var left = x + 14; if (left + w > window.innerWidth - 8) left = x - w - 14; if (left < 8) left = 8;
+    var top = y + 14; if (top + h > window.innerHeight - 8) top = y - h - 14; if (top < 8) top = 8;
+    tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
+  }
+  function hideTip() { tipEl.hidden = true; }
+  function tipAttr(o) { return ' data-tip="' + esc(JSON.stringify(o)) + '"'; }
+  document.addEventListener('pointermove', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-tip]') : null;
+    var ch = e.target.closest ? e.target.closest('.chart') : null;
+    if (t) { try { showTip(JSON.parse(t.getAttribute('data-tip')), e.clientX, e.clientY); } catch (x) { hideTip(); } return; }
+    if (ch && ch._hover) {
+      var r = ch.getBoundingClientRect(), px = e.clientX - r.left, hv = ch._hover, best = -1, bd = Infinity;
+      for (var i = 0; i < hv.xs.length; i++) { var d = Math.abs(hv.xs[i] - px); if (d < bd) { bd = d; best = i; } }
+      var xh = ch.querySelector('.svg-xh');
+      if (best >= 0 && px >= hv.x0 - 8 && px <= hv.x1 + 8) {
+        if (xh) { xh.setAttribute('x1', hv.xs[best]); xh.setAttribute('x2', hv.xs[best]); xh.style.display = ''; }
+        showTip(hv.tips[best], e.clientX, e.clientY);
+      } else { if (xh) xh.style.display = 'none'; hideTip(); }
+      return;
+    }
+    hideTip();
+  });
+  document.addEventListener('pointerleave', hideTip);
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' && !(e.target.closest && e.target.closest('.chart'))) hideTip(); });
+
+  /* ---------- charts ---------- */
+  function svgOpen(w, h, label) { return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(label) + '">'; }
+  function scaleFn(type, d0, d1, r0, r1) {
+    if (type === 'log') { var a = Math.log(d0), b = Math.log(d1); return function (v) { return r0 + (Math.log(v) - a) / (b - a) * (r1 - r0); }; }
+    return function (v) { return r0 + (v - d0) / (d1 - d0) * (r1 - r0); };
+  }
+  function chartW(el) { return Math.max(260, Math.floor(el.clientWidth || (el.parentNode && el.parentNode.clientWidth) || 600)); }
+  function axes(o, w, h, m, sx, sy) {
+    var g = '', i;
+    (o.yt || []).forEach(function (v) {
+      var y = sy(v); if (y < m.t - 1 || y > h - m.b + 1) return;
+      g += '<line class="svg-gl" x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+      g += '<text class="svg-at" x="' + (m.l - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + esc(o.yfmt(v)) + '</text>';
+    });
+    g += '<line class="svg-ax" x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + (h - m.b) + '" y2="' + (h - m.b) + '"/>';
+    var xs = o.xt || [], lastEnd = -Infinity;
+    for (i = 0; i < xs.length; i++) {
+      var x = sx(xs[i]); if (x < m.l - 1 || x > w - m.r + 1) continue;
+      var lab = o.xfmt(xs[i]), wid = lab.length * 6.2;
+      var anchor = 'middle', left = x - wid / 2;
+      if (left < lastEnd + 6) continue;
+      lastEnd = x + wid / 2;
+      g += '<line class="svg-ax" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (h - m.b) + '" y2="' + (h - m.b + 4) + '"/>';
+      g += '<text class="svg-at" x="' + x.toFixed(1) + '" y="' + (h - m.b + 17) + '" text-anchor="' + anchor + '">' + esc(lab) + '</text>';
+    }
+    return g;
+  }
+  function legendHTML(items) {
+    return '<div class="legend">' + items.map(function (it) { return '<span class="lg"><span class="k' + (it.box ? ' box' : '') + '" style="--c:' + it.color + '"></span>' + esc(it.name) + '</span>'; }).join('') + '</div>';
+  }
+  /* line chart: series [{name,color,pts:[{x,y}]}], hover [{x,tip}] */
+  function lineChart(el, o) {
+    var w = chartW(el), h = w < 480 ? 230 : 270, m = { l: o.ml || 54, r: 16, t: 12, b: 30 };
+    var sx = scaleFn(o.xlog ? 'log' : 'lin', o.x0, o.x1, m.l, w - m.r), sy = scaleFn(o.ylog ? 'log' : 'lin', o.y0, o.y1, h - m.b, m.t);
+    var s = svgOpen(w, h, o.label) + axes(o, w, h, m, sx, sy);
+    o.series.forEach(function (se) {
+      var d = '', pen = false;
+      se.pts.forEach(function (p) {
+        if ((o.ylog && !(p.y >= o.y0)) || !isFinite(p.y) || !isFinite(p.x)) { pen = false; return; }
+        var yy = clamp(sy(p.y), m.t, h - m.b);
+        d += (pen ? 'L' : 'M') + sx(p.x).toFixed(1) + ' ' + yy.toFixed(1); pen = true;
+      });
+      s += '<path class="ln" d="' + d + '" style="stroke:' + se.color + '"/>';
+      if (se.dots) se.pts.forEach(function (p) { if (isFinite(p.y)) s += '<circle class="svg-ring" cx="' + sx(p.x).toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="4" style="fill:' + se.color + '"/>'; });
+    });
+    s += '<line class="svg-xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (h - m.b) + '" style="display:none"/>';
+    s += '</svg>';
+    var leg = o.series.length > 1 ? legendHTML(o.series.map(function (z) { return { name: z.name, color: z.color }; })) : '';
+    el.innerHTML = s + leg;
+    el._hover = o.hover ? { xs: o.hover.map(function (p) { return sx(p.x); }), tips: o.hover.map(function (p) { return p.tip; }), x0: m.l, x1: w - m.r } : null;
+  }
+  /* bar histogram on explicit edges; overlay = expected counts per bin; marks = [{x,label}] */
+  function histChart(el, o) {
+    var w = chartW(el), h = w < 480 ? 230 : 270, m = { l: 48, r: 16, t: o.marks && o.marks.length ? 26 : 12, b: 30 };
+    var n = o.counts.length, e = o.edges;
+    var x0 = e[0], x1 = e[n], sx = scaleFn(o.xlog ? 'log' : 'lin', x0, x1, m.l, w - m.r);
+    var ymax = Math.max.apply(null, o.counts.concat(o.overlay || [0]));
+    var yt = A.niceTicks(0, ymax * 1.05, 5), ytop = yt[yt.length - 1], sy = scaleFn('lin', 0, ytop, h - m.b, m.t);
+    var s = svgOpen(w, h, o.label) + axes({ yt: yt, yfmt: function (v) { return fmtN(v); }, xt: o.xt, xfmt: o.xfmt }, w, h, m, sx, sy);
+    for (var i = 0; i < n; i++) {
+      var xa = sx(e[i]), xb = sx(e[i + 1]), bw = Math.max(1, xb - xa - 2), by = sy(o.counts[i]);
+      var tip = { t: o.binLabel(i), r: [[o.countLabel || 'Claims', fmtN(o.counts[i])]] };
+      if (o.overlay) tip.r.push(['Expected from fitted model', fmtD(o.overlay[i], 1), 'var(--s2)']);
+      s += '<rect x="' + (xa + 1).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, h - m.b - by).toFixed(1) + '" rx="2" style="fill:var(--s1)"/>';
+      s += '<rect x="' + xa.toFixed(1) + '" y="' + m.t + '" width="' + Math.max(1, xb - xa).toFixed(1) + '" height="' + (h - m.t - m.b) + '" fill="transparent"' + tipAttr(tip) + '/>';
+    }
+    if (o.overlay) {
+      var d = '';
+      for (var j = 0; j < n; j++) { var cx = o.xlog ? Math.sqrt(e[j] * e[j + 1]) : (e[j] + e[j + 1]) / 2; d += (j ? 'L' : 'M') + sx(cx).toFixed(1) + ' ' + clamp(sy(o.overlay[j]), m.t, h - m.b).toFixed(1); }
+      s += '<path class="ln" d="' + d + '" style="stroke:var(--s2)"/>';
+    }
+    (o.marks || []).forEach(function (mk2, idx) {
+      if (!(mk2.x >= x0 && mk2.x <= x1)) return;
+      var x = sx(mk2.x), right = x > w * 0.7;
+      s += '<line class="svg-ref" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (m.t - 4) + '" y2="' + (h - m.b) + '"/>';
+      s += '<text class="svg-lab" x="' + (x + (right ? -4 : 4)).toFixed(1) + '" y="' + (m.t - 10 + (idx % 2) * 0) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(mk2.label) + '</text>';
+    });
+    s += '</svg>';
+    var leg = o.overlay ? legendHTML([{ name: o.barName || 'Observed', color: 'var(--s1)', box: true }, { name: o.lineName || 'Fitted model', color: 'var(--s2)' }]) : '';
+    el.innerHTML = s + leg;
+    el._hover = null;
+  }
+  function hbars(rows, fmt) {
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+    return '<div class="hbars">' + rows.map(function (r) {
+      return '<div class="hb"><div class="nm">' + esc(r.name) + '</div><div class="tr"><div class="bar" style="width:' + (r.v / mx * 100).toFixed(1) + '%"' + tipAttr({ t: r.name, r: [[r.sub || 'Value', fmt(r.v)]] }) + '></div></div><div class="val">' + esc(r.label || fmt(r.v)) + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function segBar(parts, label) {
+    var tot = parts.reduce(function (a, p) { return a + p.v; }, 0) || 1;
+    var b = '<div class="seg" role="img" aria-label="' + esc(label) + '">';
+    parts.forEach(function (p, i) {
+      var share = p.v / tot;
+      if (share <= 0) return;
+      b += '<div class="part p' + (i + 1) + '" style="flex:' + (share * 1000).toFixed(0) + ' 1 0"' + tipAttr({ t: p.name, r: [['Amount', money(p.v)], ['Share', pct(share)]] }) + '>' + (share >= 0.12 ? pct(share, 0) : '') + '</div>';
+    });
+    b += '</div><div class="seg-legend">';
+    parts.forEach(function (p, i) { b += '<span><i style="background:var(--s' + (i + 1) + ')"></i>' + esc(p.name) + ' <b>' + esc(money(p.v)) + '</b></span>'; });
+    return b + '</div>';
+  }
+
+  /* ---------- data pipeline ---------- */
+  function setSelectOptions(sel, header, withNone, value) {
+    sel.textContent = '';
+    if (withNone) { var o0 = mk('option', '', 'None'); o0.value = '-1'; sel.appendChild(o0); }
+    header.forEach(function (h, i) { var o = mk('option', '', h); o.value = String(i); sel.appendChild(o); });
+    sel.value = String(value);
+  }
+  function loadText(text, label, isDemo) {
+    var table;
+    try { table = A.parseTable(text); } catch (err) { showStatus('crit', err.message); return; }
+    S.table = table; S.source = label; S.demo = !!isDemo; S.sim = null;
+    var det = A.detectMapping(table, S.set.decimal);
+    S.map = det.map;
+    S.set.expType = det.exposureType; $('setExpType').value = det.exposureType;
+    setSelectOptions($('mapAmount'), table.header, false, Math.max(0, S.map.amount));
+    setSelectOptions($('mapDate'), table.header, true, S.map.date);
+    setSelectOptions($('mapCat'), table.header, true, S.map.category);
+    setSelectOptions($('mapExp'), table.header, true, S.map.exposure);
+    S.ui.sevFit = ''; S.ui.lay = { d: '', L: '' }; S.ui.sim.lambda = ''; S.ui.sim.phi = ''; S.ui.pr.trendYears = ''; S.ui.pr.prem = '';
+    rebuild();
+  }
+  function showStatus(kind, msg, extra) {
+    $('setupStatus').innerHTML = chip(kind, kind === 'crit' ? 'Problem' : kind === 'warn' ? 'Check' : 'Ready') + '<span class="msg">' + esc(msg) + '</span>' + (extra || '');
+  }
+
+  function rebuild() {
+    if (!S.table) return;
+    var ds = A.buildDataset(S.table, S.map, { decimal: S.set.decimal, dateFormat: S.set.dateFmt, dropDuplicates: S.set.dropDup });
+    S.q = ds.quality; S.rec = ds.records; S.sim = null; S.boot = null;
+    if (ds.error) {
+      S.ready = false; showStatus('crit', ds.error);
+      $('panels').innerHTML = '<div class="card empty"><h2>No analysis yet</h2><p>' + esc(ds.error) + ' Pick the right column in the Columns section above.</p></div>';
+      renderTabs(); return;
+    }
+    var n = S.rec.length, amounts = new Float64Array(n), i;
+    for (i = 0; i < n; i++) amounts[i] = S.rec[i].amount;
+    S.n = n; S.desc = A.describe(amounts);
+    S.fits = A.fitAll(S.desc.sorted); S.best = S.fits[0] || null;
+    S.gpd = n >= 60 ? A.fitGPD(S.desc.sorted, 0.9) : null;
+    S.hasDates = S.map.date >= 0 && !isNaN(S.q.minT);
+    var yUser = num(S.set.years);
+    S.yearsData = S.hasDates ? A.spanYears(S.q.minT, S.q.maxT) : NaN;
+    S.years = yUser > 0 ? yUser : (S.yearsData > 0 ? S.yearsData : 1);
+    S.yearsKnown = yUser > 0 || S.yearsData > 0;
+    var te = num(S.set.totalExp), sumExp = 0, cntExp = 0;
+    S.rec.forEach(function (r) { if (!isNaN(r.exposure)) { sumExp += r.exposure; cntExp++; } });
+    S.totalExp = te > 0 ? te : (cntExp ? sumExp : NaN);
+    S.totalExpFromColumn = !(te > 0) && cntExp > 0;
+    /* categories */
+    var cm = {};
+    S.rec.forEach(function (r) { var c = cm[r.cat] || (cm[r.cat] = { name: r.cat, n: 0, total: 0, vals: [], max: 0 }); c.n++; c.total += r.amount; c.vals.push(r.amount); if (r.amount > c.max) c.max = r.amount; });
+    S.cats = Object.keys(cm).map(function (k) { var c = cm[k]; c.mean = c.total / c.n; c.share = c.total / S.desc.total; c.median = A.quantileSorted(A.sortedCopy(c.vals), 0.5); c.cv = A.sdev(c.vals) / c.mean; return c; }).sort(function (a, b) { return b.total - a.total; });
+    /* periods and trends */
+    S.periods = null; S.trendSev = null; S.trendFreq = null;
+    if (S.hasDates && S.yearsData > 0.9) {
+      var gran = A.pickGranularity(S.q.minT, S.q.maxT), ag = A.aggregatePeriods(S.rec, gran, S.q.minT, S.q.maxT);
+      S.gran = gran; S.unit = ag.unit; S.periods = ag.periods;
+      var full = ag.periods.filter(function (p) { return p.complete && p.n > 0; });
+      S.fullPeriods = full;
+      if (full.length >= 4) {
+        S.trendSev = A.logLinearTrend(full.map(function (p) { return { x: p.xYears, y: p.mean }; }));
+        S.trendFreq = A.logLinearTrend(full.map(function (p) { return { x: p.xYears, y: p.n / ag.unit }; }));
+      }
+    }
+    S.ready = true;
+    var left = S.q.totalRows - S.q.accepted;
+    var kinds = left ? 'warn' : 'ok';
+    var parts = [fmtN(S.n) + ' claims analysed'];
+    if (left) parts.push(fmtN(left) + ' rows left out');
+    if (S.q.duplicatesFound && !S.set.dropDup) parts.push(fmtN(S.q.duplicatesFound) + ' exact duplicate' + (S.q.duplicatesFound > 1 ? 's' : '') + ' kept');
+    if (S.hasDates) parts.push(dateStr(S.q.minT) + ' to ' + dateStr(S.q.maxT));
+    showStatus(kinds, parts.join('. ') + '.', left || S.q.badDates ? ' <a href="#data-quality">See what was left out</a>' : '');
+    var lab = S.demo ? 'Example data (generated for this page). Upload your own file to replace it.' : S.source;
+    $('sourceLabel').textContent = lab;
+    live(fmtN(S.n) + ' claims analysed');
+    renderTabs(); renderTab();
+  }
+
+  /* ---------- tabs ---------- */
+  function renderTabs() {
+    var nav = $('tabs'); nav.textContent = '';
+    TABS.forEach(function (t) {
+      var b = mk('button', 'tab', t[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', S.tab === t[0] ? 'true' : 'false'); b.id = 'tab-' + t[0];
+      b.addEventListener('click', function () { if (location.hash !== '#' + t[0]) location.hash = t[0]; else { S.tab = t[0]; renderTab(); } });
+      nav.appendChild(b);
+    });
+  }
+  var RENDER = {};
+  function renderTab() {
+    var p = $('panels');
+    if (!S.ready) return;
+    renderTabs();
+    var fn = RENDER[S.tab] || RENDER.overview;
+    p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-' + S.tab);
+    p.innerHTML = '<div class="panel" id="panel-' + S.tab + '"></div>';
+    fn($('panel-' + S.tab));
+  }
+  function readHash() { var h = (location.hash || '').replace('#', ''); var ok = TABS.some(function (t) { return t[0] === h; }); S.tab = ok ? h : 'overview'; }
+  window.addEventListener('hashchange', function () { readHash(); renderTab(); window.scrollTo({ top: Math.min(window.scrollY, ($('tabs').offsetTop || 0)), behavior: 'auto' }); });
+
+  /* ---------- insights ---------- */
+  function insights() {
+    var d = S.desc, out = [];
+    out.push('Claim sizes are ' + (d.mean / d.median > 3 ? 'very ' : '') + 'skewed: the average claim is ' + money(d.mean) + ' but the middle claim is ' + money(d.median) + ', so a few large claims pull the average up.');
+    out.push('The largest 10% of claims make up ' + pct(d.top10Share, 0) + ' of all losses, and the single largest claim (' + money(d.max) + ') is ' + pct(d.max / d.total) + ' of the total.');
+    if (S.best) {
+      var second = S.fits[1], gap = second ? second.dAIC : NaN;
+      out.push(S.best.name + ' is the best-fitting claim size model' + (isFinite(gap) ? (gap > 10 ? ', clearly ahead of ' + second.name : ', close to ' + second.name) : '') + '. Check the tail chart before relying on it.');
+    }
+    if (S.gpd) {
+      var xi = S.gpd.xi;
+      out.push(xi >= 1 ? 'The tail looks extremely heavy (ξ = ' + xi.toFixed(2) + '). In theory the average claim is unbounded, so treat large-loss estimates as very uncertain.' : xi >= 0.5 ? 'The tail is heavy (ξ = ' + xi.toFixed(2) + '). Variance may be infinite, so large-loss and capital estimates move a lot with each new big claim.' : xi >= 0.2 ? 'The tail is moderately heavy (ξ = ' + xi.toFixed(2) + '). Large claims matter for pricing and reinsurance.' : 'The tail is light to moderate (ξ = ' + xi.toFixed(2) + ').');
+    }
+    if (d.extremeCount > 0) out.push(fmtN(d.extremeCount) + ' claim' + (d.extremeCount > 1 ? 's are' : ' is') + ' unusually large for this book (above ' + money(d.extremeFence) + '). Check ' + (d.extremeCount > 1 ? 'they are' : 'it is') + ' real before pricing on them.');
+    if (S.trendSev) out.push('Average claim size is ' + (S.trendSev.annual >= 0 ? 'rising' : 'falling') + ' about ' + pct(Math.abs(S.trendSev.annual)) + ' a year (95% range ' + spct(S.trendSev.low) + ' to ' + spct(S.trendSev.high) + ').');
+    var left = S.q.totalRows - S.q.accepted;
+    if (left > 0) out.push(fmtN(left) + ' of ' + fmtN(S.q.totalRows) + ' rows were left out of the analysis (' + pct(left / S.q.totalRows) + '). They are listed in Data quality.');
+    if (S.n < 100) out.push('Only ' + fmtN(S.n) + ' claims are available, so distribution fits and tail measures are rough.');
+    return out;
+  }
+
+  /* ---------- overview ---------- */
+  RENDER.overview = function (root) {
+    var d = S.desc, lr = (isFinite(S.totalExp) && S.set.expType === 'premium') ? d.total / S.totalExp : NaN;
+    var h = '<div class="stats">' +
+      stat('Claims', fmtN(S.n), S.hasDates ? 'over ' + fmtD(S.years, 1) + ' years' : 'period length not set') +
+      stat('Total losses', money(d.total), money(d.total / S.years) + ' a year') +
+      stat('Average claim', money(d.mean), 'Median ' + money(d.median)) +
+      stat('1 in 100 claim', money(d.p[99]), '99th percentile of claim size') +
+      (isFinite(lr) ? stat('Loss ratio', pct(lr), 'losses ÷ earned premium') : stat('Claim frequency', fmtD(S.n / S.years, 1), 'claims a year')) +
+      '</div>';
+    h += '<div class="cols"><section class="card"><header><h2>What stands out</h2><p>Plain-language findings from your data.</p></header><ul class="insights">' + insights().map(function (t) { return '<li><span class="dot"></span><span>' + esc(t) + '</span></li>'; }).join('') + '</ul></section>';
+    var rows = S.cats.slice(0, 8).map(function (c) { return { name: c.name, v: c.total, label: pct(c.share), sub: 'Total losses' }; });
+    if (S.cats.length > 8) { var rest = S.cats.slice(8).reduce(function (a, c) { return a + c.total; }, 0); rows.push({ name: 'Other (' + (S.cats.length - 8) + ')', v: rest, label: pct(rest / d.total), sub: 'Total losses' }); }
+    h += '<section class="card"><header><h2>Where the losses sit</h2><p>' + (S.map.category >= 0 ? 'Share of total losses by ' + esc(S.table.header[S.map.category]) + '.' : 'No category column chosen.') + '</p></header>' + (S.cats.length > 1 ? hbars(rows, money) : '<p class="note">Choose a category column in Columns to split losses by line, region or peril.</p>') + '</section></div>';
+    h += '<section class="card"><header><h2>Claim size distribution</h2><p>How many claims fall in each size band. Size bands are spaced on a log scale because claims range widely.</p></header><div class="chart" id="ch-ov"></div><div id="tv-ov"></div></section>';
+    if (S.cats.length > 1) {
+      h += '<section class="card"><header><h2>Categories</h2></header><div class="tw">' + tableHTML(['Category', 'Claims', 'Total losses', 'Average claim', 'Median claim', 'Largest claim', 'Share of losses'], S.cats.map(function (c) { return { c: [c.name, fmtN(c.n), moneyFull(c.total), moneyFull(c.mean), moneyFull(c.median), moneyFull(c.max), pct(c.share)] }; }), 1) + '</div></section>';
+    }
+    root.innerHTML = h;
+    drawOverviewHist();
+  };
+  function histBins(nb) { return A.logHistogram(S.desc.sorted, nb); }
+  function drawOverviewHist() {
+    var el = $('ch-ov'); if (!el) return;
+    var hb = histBins(S.n < 60 ? 10 : 24), cuts = hb.edges;
+    histChart(el, { label: 'Histogram of claim sizes on a log scale', edges: cuts, counts: hb.counts, xlog: true, xt: A.logTicks(cuts[0], cuts[cuts.length - 1]), xfmt: money, binLabel: function (i) { return money(cuts[i]) + ' to ' + money(cuts[i + 1]); },
+      marks: [{ x: S.desc.median, label: 'Median ' + money(S.desc.median) }, { x: S.desc.mean, label: 'Average ' + money(S.desc.mean) }] });
+    $('tv-ov').innerHTML = tableView(['Claim size band', 'Claims'], hb.counts.map(function (c, i) { return { c: [money(cuts[i]) + ' to ' + money(cuts[i + 1]), fmtN(c)] }; }));
+  }
+
+  /* ---------- data quality ---------- */
+  RENDER['data-quality'] = function (root) {
+    var q = S.q, left = q.totalRows - q.accepted, h = '';
+    h += '<div class="stats">' + stat('Rows in file', fmtN(q.totalRows), q.headerless ? 'no header row found' : 'excluding header') + stat('Rows analysed', fmtN(q.accepted), pct(q.accepted / q.totalRows) + ' of rows') + stat('Left out', fmtN(left), left ? 'see reasons below' : 'nothing removed') + stat('Possible duplicates', fmtN(q.duplicatesFound), S.set.dropDup ? 'removed' : 'kept in the analysis') + '</div>';
+    var dm = q.dateOrder, dnote = '';
+    if (S.map.date >= 0 && dm) dnote = dm.how === 'detected' ? 'Dates were read as ' + (dm.order === 'dmy' ? 'day first' : 'month first') + ' because some values only make sense that way.' : dm.how === 'assumed' ? 'Dates like 03/04/2024 are ambiguous. They were read as day first. Change “Date order in file” above if that is wrong.' : dm.how === 'mixed' ? 'The file mixes day-first and month-first dates. Some dates may be wrong. Clean the date column and reload.' : '';
+    var checks = [
+      [left ? 'warn' : 'ok', 'Claim amounts', left ? fmtN(q.rejects.nonNumeric) + ' not a number, ' + fmtN(q.rejects.negative) + ' negative, ' + fmtN(q.rejects.zero) + ' zero' + (q.rejects.duplicate ? ', ' + fmtN(q.rejects.duplicate) + ' duplicates removed' : '') + '.' : 'Every row has a positive number.'],
+      [q.badDates ? 'warn' : 'ok', 'Dates', S.map.date < 0 ? 'No date column chosen. Trend and frequency analysis are limited.' : (q.badDates ? fmtN(q.badDates) + ' rows have a missing or unreadable date. They stay in the totals and are left out of trends. ' : 'All dates were read. ') + dnote],
+      [q.ragged ? 'warn' : 'ok', 'File structure', q.ragged ? fmtN(q.ragged) + ' rows had a different number of columns than the header. Extra or missing cells may have shifted values.' : 'All rows have the same number of columns (separator: ' + (q.delimiter === '\t' ? 'tab' : q.delimiter) + ').'],
+      [S.map.exposure < 0 ? 'info' : (q.missingExposure || q.badExposure ? 'warn' : 'ok'), 'Exposure', S.map.exposure < 0 ? 'No exposure column chosen. Enter total exposure above to unlock loss ratios and rate indications.' : (q.missingExposure + q.badExposure ? fmtN(q.missingExposure + q.badExposure) + ' rows have a missing or invalid exposure value.' : 'All rows have a valid exposure value.')],
+      [q.duplicatesFound ? 'warn' : 'ok', 'Duplicates', q.duplicatesFound ? fmtN(q.duplicatesFound) + ' rows are exact copies of an earlier row. Genuine repeat claims can look identical, so they are kept unless you tick the option above.' : 'No exact duplicate rows.'],
+      [S.n < 30 ? 'crit' : S.n < 100 ? 'warn' : 'ok', 'Volume', S.n < 30 ? 'Under 30 claims. Fitted distributions and tail estimates are not reliable.' : S.n < 100 ? 'Under 100 claims. Treat fitted results as rough.' : fmtN(S.n) + ' claims is enough for stable fits.'],
+      [S.desc.extremeCount ? 'warn' : 'ok', 'Outliers', S.desc.extremeCount ? fmtN(S.desc.extremeCount) + ' claims are far above the rest. Confirm they are correct and in the right currency.' : 'No extreme outliers detected.']
+    ];
+    h += '<section class="card"><header><h2>Checks</h2></header><div class="tw">' + tableHTML(['Result', 'Check', 'Detail'], checks.map(function (c) { return { c: [{ html: chip(c[0], c[0] === 'ok' ? 'Pass' : c[0] === 'warn' ? 'Check' : c[0] === 'crit' ? 'Problem' : 'Note') }, c[1], { html: esc(c[2]) }] }; }), 9) .replace(/<td>(?=<span class="chip)/g, '<td>') + '</div></section>';
+    if (q.examples.length) {
+      h += '<section class="card"><header><h2>Rows left out or flagged</h2><p>Row numbers match your file' + (q.headerless ? '' : ', counting the header as row 1') + '. Showing up to ' + q.examples.length + ' examples.</p></header><div class="tw">' + tableHTML(['Row', 'Reason', 'Value'], q.examples.map(function (e) { return { c: [String(e.row), e.reason, e.value === '' ? '(blank)' : e.value] }; }), 9) + '</div></section>';
+    }
+    h += '<section class="card"><header><h2>Largest claims</h2><p>The ten biggest claims. Confirm these against source records.</p></header><div class="tw">' + tableHTML(['Row', 'Date', 'Category', 'Amount', 'Share of total losses'], topClaims().map(function (r) { return { c: [String(r.row), dateStr(r.t) || '—', r.cat, moneyFull(r.amount), pct(r.amount / S.desc.total, 2)] }; }), 3) + '</div></section>';
+    root.innerHTML = h;
+  };
+  function topClaims() { return S.rec.slice().sort(function (a, b) { return b.amount - a.amount; }).slice(0, 10); }
+
+  /* ---------- severity ---------- */
+  RENDER.severity = function (root) {
+    if (!S.fits.length) { root.innerHTML = '<div class="card empty"><h2>Not enough claims</h2><p>At least 8 claims are needed to fit claim size models.</p></div>'; return; }
+    if (!S.ui.sevFit || !S.fits.some(function (f) { return f.id === S.ui.sevFit; })) S.ui.sevFit = S.best.id;
+    var h = '<section class="card"><header><h2>Which model fits your claims?</h2><p>Lower AIC means a better balance of fit and simplicity. A gap of more than 10 is strong evidence.</p></header><div class="tw">' +
+      tableHTML(['Model', 'Parameters', 'Model average', 'AIC gap', 'Max curve gap (KS)', 'Verdict'], S.fits.map(function (f) { return { cls: f.id === S.ui.sevFit ? 'sel' : '', c: [f.name, f.dist.text, moneyFull(f.dist.mean), f.dAIC < 0.005 ? 'best' : '+' + fmtD(f.dAIC, 0), fmtD(f.ks, 3), { html: chip(f.dAIC < 0.005 ? 'ok' : f.dAIC < 10 ? 'info' : 'warn', f.dAIC < 0.005 ? 'Best fit' : f.dAIC < 10 ? 'Plausible' : 'Poor') }] }; }), 2) + '</div>' +
+      '<p class="note" style="margin-top:10px">Your claims average ' + moneyFull(S.desc.mean) + '. A good model has a similar average and a small KS value (below about ' + fmtD(1.36 / Math.sqrt(S.n), 3) + ' is consistent with the data at the 5% level for fully specified models).</p></section>';
+    h += '<section class="card"><header><div class="src-row" style="justify-content:space-between"><div><h2>Model against data</h2><p>Compare the shape of the fitted model to your claims.</p></div><div class="field" style="min-width:180px"><label for="sevSel">Model shown</label><select id="sevSel">' + S.fits.map(function (f) { return '<option value="' + f.id + '"' + (f.id === S.ui.sevFit ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') + '</select></div></div></header>' +
+      '<div class="cols"><div><h3>Claim counts by size</h3><div class="chart" id="ch-sev1"></div></div><div><h3>Share of claims above each size</h3><p class="note">Both axes are logarithmic. Lines that stay together out to the right mean the model captures large claims well.</p><div class="chart" id="ch-sev2"></div></div></div><div id="tv-sev"></div></section>';
+    root.innerHTML = h;
+    $('sevSel').addEventListener('change', function () { S.ui.sevFit = this.value; renderTab(); });
+    drawSeverity();
+  };
+  function drawSeverity() {
+    var f = S.fits.filter(function (z) { return z.id === S.ui.sevFit; })[0], d = f.dist, hb = histBins(S.n < 60 ? 10 : 24), cuts = hb.edges;
+    var exp = hb.counts.map(function (c, i) { return S.n * (d.cdf(cuts[i + 1]) - d.cdf(cuts[i])); });
+    histChart($('ch-sev1'), { label: 'Observed claim counts against ' + f.name + ' model', edges: cuts, counts: hb.counts, overlay: exp, xlog: true, xt: A.logTicks(cuts[0], cuts[cuts.length - 1]), xfmt: money, binLabel: function (i) { return money(cuts[i]) + ' to ' + money(cuts[i + 1]); }, lineName: f.name + ' model', barName: 'Your claims' });
+    var s = S.desc.sorted, lo = s[0], hi = s[s.length - 1], g = [], emp = [], fit = [], hov = [], i, N = 90, minY = 1 / s.length;
+    for (i = 0; i < N; i++) {
+      var x = lo * Math.pow(hi / lo, i / (N - 1)), obs = (s.length - bsearchGE(s, x)) / s.length, fv = d.sf(x);
+      emp.push({ x: x, y: obs }); fit.push({ x: x, y: Math.max(fv, 1e-12) });
+      hov.push({ x: x, tip: { t: 'Claims of ' + money(x) + ' or more', r: [['Your claims', pct(obs, obs < 0.01 ? 2 : 1), 'var(--s1)'], [f.name + ' model', pct(fv, fv < 0.01 ? 2 : 1), 'var(--s2)']] } });
+    }
+    var yt = [1, 0.1, 0.01, 0.001, 0.0001].filter(function (v) { return v >= minY * 0.6; });
+    var y0 = Math.min(yt[yt.length - 1], minY) * 0.9;
+    lineChart($('ch-sev2'), { label: 'Share of claims above each size, observed and fitted, log scale', series: [{ name: 'Your claims', color: 'var(--s1)', pts: emp }, { name: f.name + ' model', color: 'var(--s2)', pts: fit }], x0: lo, x1: hi, y0: y0, y1: 1, xlog: true, ylog: true, xt: A.logTicks(lo, hi), yt: yt, xfmt: money, yfmt: function (v) { return pct(v, v < 0.01 ? 2 : v < 0.1 ? 1 : 0); }, hover: hov, ml: 52 });
+    var qs = [0.5, 0.75, 0.9, 0.95, 0.99];
+    $('tv-sev').innerHTML = tableView(['Percentile', 'Your claims', f.name + ' model'], qs.map(function (p) { return { c: [pct(p, 0), moneyFull(A.quantileSorted(s, p)), moneyFull(d.quantile(p))] }; }));
+  }
+
+  /* ---------- tail risk ---------- */
+  RENDER['tail-risk'] = function (root) {
+    var s = S.desc.sorted, levels = [0.9, 0.95, 0.99, 0.995], rows = [];
+    levels.forEach(function (p) {
+      var e = A.empiricalRisk(s, p), c = [pct(p, 1), moneyFull(e.var), moneyFull(e.tvar)];
+      if (S.best) { c.push(moneyFull(S.best.dist.quantile(p))); c.push(isFinite(S.best.dist.tvar(p)) ? moneyFull(S.best.dist.tvar(p)) : 'unbounded'); } else { c.push('—'); c.push('—'); }
+      if (S.gpd) { c.push(moneyFull(S.gpd.var(p))); c.push(isFinite(S.gpd.es(p)) ? moneyFull(S.gpd.es(p)) : 'unbounded'); } else { c.push('—'); c.push('—'); }
+      rows.push({ c: c });
+    });
+    var h = '<section class="card"><header><h2>How bad can a single claim get?</h2><p>Value at risk (VaR) is the claim size exceeded by only 1 − level of claims. Tail value at risk (TVaR) is the average size of claims beyond it. The extreme-value column fits only the biggest claims.</p></header><div class="tw">' +
+      tableHTML(['Level', 'Your claims: VaR', 'Your claims: TVaR', (S.best ? S.best.name : 'Model') + ': VaR', (S.best ? S.best.name : 'Model') + ': TVaR', 'Extreme value: VaR', 'Extreme value: TVaR'], rows, 1) + '</div>';
+    h += '<p class="note" style="margin-top:10px">At the 99.5% level and with ' + fmtN(S.n) + ' claims, your own data holds only about ' + Math.max(0, Math.round(S.n * 0.005)) + ' claims beyond that point, so the model columns usually give a steadier answer than the observed ones. When columns disagree a lot, the tail is the main source of uncertainty in this book.</p></section>';
+    if (S.gpd) {
+      var g = S.gpd, xi = g.xi;
+      var verdict = xi >= 1 ? ['crit', 'Extremely heavy tail. Theoretical average claim is unbounded.'] : xi >= 0.5 ? ['crit', 'Heavy tail. Variance is theoretically infinite, so capital estimates are fragile.'] : xi >= 0.2 ? ['warn', 'Moderately heavy tail. A few large claims will drive results.'] : ['ok', 'Light to moderate tail.'];
+      h += '<section class="card"><header><h2>Extreme value fit</h2><p>Generalised Pareto fit to the ' + fmtN(g.N) + ' claims above ' + moneyFull(g.u) + ' (the 90th percentile).</p></header><div class="stats">' + stat('Tail index ξ', fmtD(xi, 2), 'higher means heavier tail') + stat('Scale σ', money(g.sigma), 'spread of excesses') + stat('Threshold', money(g.u), fmtN(g.N) + ' claims above') + '</div><div class="callout' + (verdict[0] === 'crit' ? ' crit' : verdict[0] === 'warn' ? ' warn' : '') + '" style="margin-top:12px">' + chip(verdict[0], verdict[0] === 'ok' ? 'Fine' : verdict[0] === 'warn' ? 'Watch' : 'Risk') + '<span>' + esc(verdict[1]) + '</span></div></section>';
+    } else {
+      h += '<section class="card"><header><h2>Extreme value fit</h2></header><p class="note">At least 60 claims are needed to fit the tail separately.</p></section>';
+    }
+    h += '<section class="card"><header><h2>Concentration</h2></header><div class="stats">' + stat('Top 1% of claims', pct(S.desc.top1Share, 0), 'of total losses') + stat('Top 10% of claims', pct(S.desc.top10Share, 0), 'of total losses') + stat('Gini coefficient', fmtD(S.desc.gini, 2), '0 equal, 1 all in one claim') + stat('Variation (CV)', fmtD(S.desc.cv, 2), 'spread relative to average') + '</div></section>';
+    h += '<section class="card"><header><h2>How certain are these numbers?</h2><p>Your claims are a sample of what could happen. Resampling shows how much each measure could move.</p></header><div id="bootOut"></div></section>';
+    root.innerHTML = h;
+    drawBoot();
+  };
+
+  /* ---------- layers ---------- */
+  function layerDefaults() {
+    var s = S.desc.sorted;
+    if (S.ui.lay.d === '') S.ui.lay.d = String(A.niceRound(A.quantileSorted(s, 0.9)));
+    if (S.ui.lay.L === '') S.ui.lay.L = String(A.niceRound(Math.max(A.quantileSorted(s, 0.995) - A.quantileSorted(s, 0.9), S.desc.max * 0.2)));
+  }
+  function layerInputs() {
+    layerDefaults();
+    var d = num(S.ui.lay.d), L = String(S.ui.lay.L).trim() === '' ? Infinity : num(S.ui.lay.L);
+    return { d: isNaN(d) || d < 0 ? 0 : d, L: isNaN(L) || L <= 0 ? Infinity : L };
+  }
+  RENDER.layers = function (root) {
+    layerDefaults();
+    root.innerHTML = '<section class="card"><header><h2>Test a retention and limit</h2><p>See how much of your losses would sit with you and how much with a reinsurer or deductible on each claim.</p></header>' +
+      '<div class="grid3"><div class="field"><label for="layD">Retention (deductible) per claim</label><input id="layD" type="text" inputmode="decimal" value="' + esc(S.ui.lay.d) + '"><span class="hint">You pay each claim up to this amount.</span></div>' +
+      '<div class="field"><label for="layL">Limit of the layer</label><input id="layL" type="text" inputmode="decimal" value="' + esc(S.ui.lay.L) + '" placeholder="No limit"><span class="hint">The layer pays this much above the retention. Empty means unlimited.</span></div>' +
+      '<div class="field"><label>Quick picks</label><div class="src-row"><button class="btn small" type="button" data-q="0.75">Retain P75</button><button class="btn small" type="button" data-q="0.9">Retain P90</button><button class="btn small" type="button" data-q="0.95">Retain P95</button></div></div></div></section><div id="layOut" class="stack"></div>';
+    $('layD').addEventListener('input', function () { S.ui.lay.d = this.value; S.sim = null; drawLayers(); });
+    $('layL').addEventListener('input', function () { S.ui.lay.L = this.value; S.sim = null; drawLayers(); });
+    root.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { var v = A.niceRound(A.quantileSorted(S.desc.sorted, +b.getAttribute('data-q'))); S.ui.lay.d = String(v); $('layD').value = String(v); S.sim = null; drawLayers(); }); });
+    drawLayers();
+  };
+  function drawLayers() {
+    var li = layerInputs(), x = S.desc.sorted, sp = A.layerSplit(x, li.d, li.L), tot = S.desc.total, yrs = S.years;
+    var lim = li.L === Infinity ? 'unlimited' : money(li.L);
+    var h = '<section class="card"><header><h2>Who pays what</h2><p>Total losses of ' + esc(money(tot)) + ' split by the retention ' + esc(money(li.d)) + ' and layer limit ' + esc(lim) + '.</p></header>' +
+      segBar([{ name: 'Retained below the retention', v: sp.below }, { name: 'Layer', v: sp.layer }, { name: 'Above the layer limit', v: sp.above }].filter(function (p, i) { return i < 2 || li.L !== Infinity; }), 'Split of total losses') + '</section>';
+    var bc = sp.layer / yrs, lol = li.L === Infinity ? NaN : bc / li.L;
+    h += '<div class="stats">' + stat('Layer losses', money(sp.layer), pct(sp.layer / tot) + ' of all losses') + stat('Layer losses a year', money(bc), 'burning cost, before trend') + stat('Claims reaching the layer', fmtN(sp.hits), pct(sp.hits / S.n) + ' of claims') + stat('Claims using the full limit', li.L === Infinity ? 'n/a' : fmtN(sp.full), li.L === Infinity ? 'no limit set' : 'exhaust the layer') + (isFinite(lol) ? stat('Loss on line', pct(lol), 'annual burning cost ÷ limit') : '') + '</div>';
+    if (S.best) {
+      var D = S.best.dist, lay = D.lev(li.d + li.L) - D.lev(li.d), emp = sp.meanLayer;
+      h += '<section class="card"><header><h2>Observed against fitted model</h2><p>Expected layer cost per claim. The fitted model smooths over the few large claims you have actually seen.</p></header><div class="tw">' +
+        tableHTML(['Basis', 'Layer cost per claim', 'Layer cost a year', 'Layer cost as % of all losses'], [
+          { c: ['Your claims (observed)', moneyFull(emp), moneyFull(emp * S.n / yrs), pct(sp.layer / tot)] },
+          { c: [S.best.name + ' model', moneyFull(lay), moneyFull(lay * S.n / yrs), pct(lay * S.n / tot)] }
+        ], 1) + '</div>' + (sp.hits < 5 ? '<div class="callout warn" style="margin-top:12px">' + chip('warn', 'Thin') + '<span>Only ' + fmtN(sp.hits) + ' observed claims reach this layer. The observed cost is very uncertain. Lean on the fitted model, and treat both as rough.</span></div>' : '') + '</section>';
+    }
+    var qs = [0.5, 0.75, 0.9, 0.95, 0.99], rows = qs.map(function (p) {
+      var dd = A.quantileSorted(x, p), emp2 = A.empiricalLEV(x, dd) / S.desc.mean, fit2 = S.best ? S.best.dist.lev(dd) / S.best.dist.mean : NaN;
+      return { c: [pct(p, 0) + ' (' + moneyFull(dd) + ')', pct(1 - sp.n * 0 - (bsearchGE(x, dd + 1e-9)) / x.length, 1), pct(emp2, 1), isFinite(fit2) ? pct(fit2, 1) : '—'] };
+    });
+    h += '<section class="card"><header><h2>Deductible comparison</h2><p>The loss elimination ratio is the share of total losses removed by a per-claim deductible.</p></header><div class="tw">' + tableHTML(['Deductible (claim size percentile)', 'Claims above deductible', 'Losses removed: observed', 'Losses removed: ' + (S.best ? S.best.name : 'model')], rows, 1) + '</div></section>';
+    h += '<section class="card" id="layBootCard"><header><h2>How certain is the layer cost?</h2><p>Resampling your claims shows how much the observed layer cost could move.</p></header><div id="layBoot"><p class="note">Calculating…</p></div></section>';
+    $('layOut').innerHTML = h;
+    var keyNow = bootKey();
+    getBoot(function (bb) {
+      var el = $('layBoot'); if (!el || bb.key !== keyNow) return;
+      var ci = A.percentileInterval(bb.layer, 0.95), per = S.n / yrs, half = sp.meanLayer > 0 ? (ci[1] - ci[0]) / 2 / sp.meanLayer : NaN;
+      el.innerHTML = '<div class="tw">' + tableHTML(['Measure', 'Observed', '95% range', 'Uncertainty'], [
+        { c: ['Layer cost per claim', moneyFull(sp.meanLayer), moneyFull(ci[0]) + ' to ' + moneyFull(ci[1]), { html: isFinite(half) ? chip(half < 0.2 ? 'ok' : half < 0.5 ? 'warn' : 'crit', '±' + pct(half, 0)) : '—' }] },
+        { c: ['Layer cost a year', moneyFull(sp.meanLayer * per), moneyFull(ci[0] * per) + ' to ' + moneyFull(ci[1] * per), ''] }
+      ], 1) + '</div><p class="note" style="margin-top:10px">Layers that few claims reach have very wide ranges. A narrow observed number from a handful of claims is not reliable.</p>';
+    });
+  }
+
+  /* ---------- simulation ---------- */
+  function simDefaults() {
+    var u = S.ui.sim;
+    if (u.lambda === '') u.lambda = fmtD(S.n / S.years, 1).replace(/,/g, '');
+    if (u.phi === '') {
+      var phi = 0.05;
+      if (S.fullPeriods && S.fullPeriods.length >= 4) {
+        var c = S.fullPeriods.map(function (p) { return p.n; }), m = A.mean(c), v = Math.pow(A.sdev(c), 2);
+        phi = m > 0 ? Math.max(0, (v - m) / (m * m)) : 0.05;
+        phi = Math.round(phi * 1000) / 1000;
+      }
+      u.phi = String(phi);
+    }
+    if (!u.src) u.src = S.best ? S.best.id : 'empirical';
+  }
+  RENDER.simulation = function (root) {
+    simDefaults();
+    var u = S.ui.sim, opts = S.fits.map(function (f) { return '<option value="' + f.id + '"' + (u.src === f.id ? ' selected' : '') + '>' + esc(f.name) + ' model</option>'; }).join('') + '<option value="empirical"' + (u.src === 'empirical' ? ' selected' : '') + '>Resample your claims</option>';
+    root.innerHTML = '<section class="card"><header><h2>Simulate next year</h2><p>Draws thousands of possible years. Each year has a random number of claims, each with a random size.</p></header><div class="grid4">' +
+      '<div class="field"><label for="simL">Expected claims a year</label><input id="simL" type="text" inputmode="decimal" value="' + esc(u.lambda) + '"><span class="hint">Your data: ' + fmtD(S.n / S.years, 1) + '</span></div>' +
+      '<div class="field"><label for="simP">Claim count volatility</label><input id="simP" type="text" inputmode="decimal" value="' + esc(u.phi) + '"><span class="hint">0 is steady. Higher means more swing from year to year.</span></div>' +
+      '<div class="field"><label for="simI">Claim cost inflation (%)</label><input id="simI" type="text" inputmode="decimal" value="' + esc(u.infl) + '"><span class="hint">Applied once to every claim.</span></div>' +
+      '<div class="field"><label for="simS">Claim size source</label><select id="simS">' + opts + '</select></div></div>' +
+      '<div class="src-row" style="margin-top:14px"><button class="btn primary" id="simRun" type="button">Run simulation</button><span class="note" id="simNote"></span></div></section><div id="simOut" class="stack"></div>';
+    $('simRun').addEventListener('click', function () { readSimInputs(); u.seed = (u.seed * 1103515245 + 12345) >>> 0; S.sim = null; runSim(); });
+    ['simL', 'simP', 'simI', 'simS'].forEach(function (id) { $(id).addEventListener('change', function () { readSimInputs(); S.sim = null; runSim(); }); });
+    if (S.sim) drawSim(); else runSim();
+  };
+  function readSimInputs() { var u = S.ui.sim; u.lambda = $('simL').value; u.phi = $('simP').value; u.infl = $('simI').value; u.src = $('simS').value; }
+  function runSim() {
+    var u = S.ui.sim, lam = num(u.lambda), phi = Math.max(0, num(u.phi) || 0), infl = (num(u.infl) || 0) / 100;
+    if (!(lam > 0)) { $('simOut').innerHTML = '<div class="callout warn">' + chip('warn', 'Check') + '<span>Enter an expected number of claims above zero.</span></div>'; return; }
+    var nSims = clamp(Math.floor(4e6 / Math.max(lam, 1)), 2000, 20000), rng = A.makeRng(u.seed), scale = 1 + infl;
+    var src = u.src, sorted = S.desc.sorted, n = sorted.length, dist = null;
+    if (src !== 'empirical') { var f = S.fits.filter(function (z) { return z.id === src; })[0]; dist = f ? f.dist : null; }
+    var draw = dist ? function () { return dist.sample(rng) * scale; } : function () { return sorted[Math.floor(rng.next() * n)] * scale; };
+    var li = layerInputs(), hasLayer = li.d > 0 || li.L !== Infinity;
+    var gross = new Float64Array(nSims), ceded = hasLayer ? new Float64Array(nSims) : null, shape = phi > 0 ? 1 / phi : 0, i, j;
+    for (i = 0; i < nSims; i++) {
+      var l = phi > 0 ? lam * rng.gamma(shape) / shape : lam, k = rng.poisson(l), g = 0, c = 0;
+      for (j = 0; j < k; j++) { var x = draw(); g += x; if (hasLayer) c += Math.min(Math.max(x - li.d, 0), li.L); }
+      gross[i] = g; if (hasLayer) ceded[i] = c;
+    }
+    S.sim = { gross: A.summarizeAggregate(gross, [0.9, 0.95, 0.99, 0.995]), ceded: hasLayer ? A.summarizeAggregate(ceded, [0.9, 0.95, 0.99, 0.995]) : null, retained: null, nSims: nSims, lam: lam, phi: phi, scale: scale, li: li, srcName: dist ? dist.name : 'Resampled claims' };
+    if (hasLayer) { var ret = new Float64Array(nSims); for (i = 0; i < nSims; i++) ret[i] = gross[i] - ceded[i]; S.sim.retained = A.summarizeAggregate(ret, [0.9, 0.95, 0.99, 0.995]); }
+    drawSim();
+  }
+  function drawSim() {
+    var r = S.sim; if (!r || !$('simOut')) return;
+    var g = r.gross, exp = S.desc.total / S.years * r.scale, L = g.levels;
+    $('simNote').textContent = fmtN(r.nSims) + ' simulated years. ' + r.srcName + ' claim sizes' + (r.phi > 0 ? ', claim counts with volatility ' + fmtD(r.phi, 3) : ', steady claim counts') + '.';
+    var h = '<div class="stats">' + stat('Expected annual losses', money(g.mean), '± ' + money(1.96 * g.se) + ' simulation error') + stat('Your past average', money(exp), 'losses a year in your data') + stat('1 in 20 year', money(L[0.95].var), '95th percentile') + stat('1 in 100 year', money(L[0.99].var), '99th percentile') + stat('1 in 200 year', money(L[0.995].var), 'TVaR ' + money(L[0.995].tvar)) + '</div>';
+    h += '<section class="card"><header><h2>Range of annual losses</h2><p>How often each level of yearly losses occurred across the simulated years.</p></header><div class="chart" id="ch-sim"></div><div id="tv-sim"></div></section>';
+    var rows = [['Total (before any layer)', g]]; if (r.retained) { rows.push(['Kept by you', r.retained]); rows.push(['Ceded to the layer', r.ceded]); }
+    h += '<section class="card"><header><h2>Annual loss measures</h2>' + (r.retained ? '<p>Layer: retention ' + esc(money(r.li.d)) + ', limit ' + esc(r.li.L === Infinity ? 'none' : money(r.li.L)) + ' (set in Layers).</p>' : '<p>Set a retention or limit in Layers to see what you would keep and what would be ceded.</p>') + '</header><div class="tw">' +
+      tableHTML(['Measure', 'Average', 'Std deviation', 'VaR 90%', 'VaR 95%', 'VaR 99%', 'VaR 99.5%', 'TVaR 99.5%'], rows.map(function (x) { var s = x[1], lv = s.levels; return { c: [x[0], moneyFull(s.mean), moneyFull(s.sd), moneyFull(lv[0.9].var), moneyFull(lv[0.95].var), moneyFull(lv[0.99].var), moneyFull(lv[0.995].var), moneyFull(lv[0.995].tvar)] }; }), 1) + '</div>' +
+      '<p class="note" style="margin-top:10px">Capital needed to cover a 1 in 200 year above the average is about ' + esc(money(L[0.995].var - g.mean)) + '. Results rest on the chosen claim size model and the assumed claim count volatility.</p></section>';
+    $('simOut').innerHTML = h;
+    var s = g.sorted, hi = A.quantileSorted(s, 0.995) * 1.05, lo = 0, nb = 36, edges = [], counts = new Array(nb).fill(0), step = (hi - lo) / nb, i;
+    for (i = 0; i <= nb; i++) edges.push(lo + i * step);
+    for (i = 0; i < s.length; i++) { if (s[i] > hi) continue; counts[Math.min(nb - 1, Math.floor((s[i] - lo) / step))]++; }
+    histChart($('ch-sim'), { label: 'Distribution of simulated annual losses', edges: edges, counts: counts, xlog: false, xt: A.niceTicks(lo, hi, 6).filter(function (v) { return v <= hi; }), xfmt: money, countLabel: 'Simulated years', binLabel: function (k) { return money(edges[k]) + ' to ' + money(edges[k + 1]); },
+      marks: [{ x: g.mean, label: 'Average ' + money(g.mean) }, { x: L[0.995].var, label: '1 in 200 ' + money(L[0.995].var) }] });
+    $('tv-sim').innerHTML = tableView(['Annual losses', 'Simulated years'], counts.map(function (c, k) { return { c: [money(edges[k]) + ' to ' + money(edges[k + 1]), fmtN(c)] }; }));
+  }
+
+  /* ---------- trends ---------- */
+  RENDER.trends = function (root) {
+    if (!S.periods || !S.fullPeriods) {
+      root.innerHTML = '<div class="card empty"><h2>Trends need dates</h2><p>' + (S.map.date < 0 ? 'Choose a date of loss column above.' : 'The dates span less than a year, so there is not enough history for a trend.') + '</p></div>'; return;
+    }
+    var P = S.fullPeriods, gl = { year: 'year', quarter: 'quarter', month: 'month' }[S.gran], h = '';
+    var excl = S.periods.filter(function (p) { return !p.complete; });
+    h += '<div class="stats">' + (S.trendSev ? stat('Average claim trend', spct(S.trendSev.annual), '95% range ' + spct(S.trendSev.low) + ' to ' + spct(S.trendSev.high) + ' a year') : stat('Average claim trend', 'n/a', 'needs at least 4 ' + gl + 's')) +
+      (S.trendFreq ? stat('Claim count trend', spct(S.trendFreq.annual), '95% range ' + spct(S.trendFreq.low) + ' to ' + spct(S.trendFreq.high) + ' a year') : stat('Claim count trend', 'n/a', '')) +
+      (S.trendSev && S.trendFreq ? stat('Combined loss trend', spct((1 + S.trendSev.annual) * (1 + S.trendFreq.annual) - 1), 'claim count × claim size') : '') + stat('Periods used', fmtN(P.length), gl + 'ly') + '</div>';
+    h += '<section class="card"><header><h2>Average claim size by ' + gl + '</h2><p>Dots are observed ' + gl + 'ly averages. The line is the fitted exponential trend.</p></header><div class="chart" id="ch-tr1"></div></section>';
+    h += '<section class="card"><header><h2>Number of claims by ' + gl + '</h2><p>Claim counts are not adjusted for changes in the number of policies. If the book grew, part of the trend is growth.</p></header><div class="chart" id="ch-tr2"></div><div id="tv-tr"></div></section>';
+    if (excl.length) h += '<p class="note">The latest ' + gl + ' (' + esc(excl[excl.length - 1].label) + ') is incomplete, so it is left out of the charts and trend fits.</p>';
+    h += '<div class="callout">' + chip('info', 'Tip') + '<span>With few periods, trend estimates have wide ranges. A trend is only reliable when its range is narrow and claim volumes are steady. Use the Pricing tab to apply a trend you trust.</span></div>';
+    root.innerHTML = h;
+    var xt = P.map(function (p, i) { return i; }), step = Math.max(1, Math.ceil(P.length / 8));
+    function ticks() { return xt.filter(function (i) { return i % step === 0; }); }
+    function mkSeries(key, trend, scale) {
+      var obs = P.map(function (p, i) { return { x: i, y: key === 'mean' ? p.mean : p.n }; });
+      var fit = trend ? P.map(function (p, i) { return { x: i, y: trend.fit(p.xYears) / (key === 'n' ? 1 / S.unit : 1) }; }) : [];
+      return { obs: obs, fit: fit };
+    }
+    function draw(elId, key, trend, name, fmt) {
+      var d = mkSeries(key, trend), ys = d.obs.map(function (p) { return p.y; }).concat(d.fit.map(function (p) { return p.y; })), yt = A.niceTicks(0, Math.max.apply(null, ys) * 1.08, 5);
+      var series = [{ name: name, color: 'var(--s1)', pts: d.obs, dots: true }]; if (trend) series.push({ name: 'Fitted trend', color: 'var(--s2)', pts: d.fit });
+      lineChart($(elId), { label: name + ' by ' + gl, series: series, x0: -0.4, x1: P.length - 0.6, y0: 0, y1: yt[yt.length - 1], xt: ticks(), yt: yt, xfmt: function (i) { return P[i] ? P[i].label : ''; }, yfmt: fmt,
+        hover: d.obs.map(function (p, i) { var r = [[name, key === 'mean' ? moneyFull(p.y) : fmtN(p.y), 'var(--s1)']]; if (trend) r.push(['Fitted trend', key === 'mean' ? moneyFull(d.fit[i].y) : fmtD(d.fit[i].y, 1), 'var(--s2)']); return { x: i, tip: { t: P[i].label, r: r } }; }) });
+    }
+    draw('ch-tr1', 'mean', S.trendSev, 'Average claim', money);
+    draw('ch-tr2', 'n', S.trendFreq, 'Claims', function (v) { return fmtN(v); });
+    $('tv-tr').innerHTML = tableView([gl.charAt(0).toUpperCase() + gl.slice(1), 'Claims', 'Total losses', 'Average claim'], P.map(function (p) { return { c: [p.label, fmtN(p.n), moneyFull(p.total), moneyFull(p.mean)] }; }));
+  };
+
+  /* ---------- pricing ---------- */
+  RENDER.pricing = function (root) {
+    var u = S.ui.pr;
+    if (u.trendYears === '') u.trendYears = String(Math.round((S.yearsKnown ? S.years / 2 + 1 : 1.5) * 10) / 10);
+    if (u.prem === '' && S.set.expType === 'premium' && isFinite(S.totalExp)) u.prem = String(Math.round(S.totalExp));
+    var obs = S.trendSev ? '<span class="hint">Observed in your data: ' + spct(S.trendSev.annual) + ' a year for average claim size (95% range ' + spct(S.trendSev.low) + ' to ' + spct(S.trendSev.high) + ').</span>' : '';
+    root.innerHTML = '<section class="card"><header><h2>Rate indication</h2><p>Compares your trended loss ratio with the loss ratio your premium can afford after expenses and profit.</p></header>' +
+      '<div class="grid4"><div class="field"><label for="prPrem">Premium for the data period</label><input id="prPrem" type="text" inputmode="decimal" value="' + esc(u.prem) + '" placeholder="Needed for a rate change"><span class="hint">Earned premium over the same period as the claims.</span></div>' +
+      '<div class="field"><label for="prExp">Expenses (% of premium)</label><input id="prExp" type="text" inputmode="decimal" value="' + esc(u.expense) + '"></div>' +
+      '<div class="field"><label for="prProf">Target profit (% of premium)</label><input id="prProf" type="text" inputmode="decimal" value="' + esc(u.profit) + '"></div>' +
+      '<div class="field"><label for="prTr">Loss trend (% a year)</label><input id="prTr" type="text" inputmode="decimal" value="' + esc(u.trend) + '"></div></div>' +
+      '<div class="grid4" style="margin-top:12px"><div class="field"><label for="prTY">Years of trend to apply</label><input id="prTY" type="text" inputmode="decimal" value="' + esc(u.trendYears) + '"><span class="hint">From the middle of your data to the middle of the new policy year.</span></div>' +
+      '<div class="field"><label for="prPrior">Fallback rate change (%)</label><input id="prPrior" type="text" inputmode="decimal" value="' + esc(u.prior) + '"><span class="hint">Used for the part credibility does not cover.</span></div>' +
+      '<div class="field"><label for="prP">Credibility confidence (%)</label><input id="prP" type="text" inputmode="decimal" value="' + esc(u.P) + '"></div>' +
+      '<div class="field"><label for="prK">Credibility accuracy (%)</label><input id="prK" type="text" inputmode="decimal" value="' + esc(u.k) + '"></div></div>' +
+      '<div style="margin-top:8px" class="note">' + obs + '</div></section><div id="prOut" class="stack"></div>';
+    ['prPrem', 'prExp', 'prProf', 'prTr', 'prTY', 'prPrior', 'prP', 'prK'].forEach(function (id) {
+      $(id).addEventListener('input', function () { u.prem = $('prPrem').value; u.expense = $('prExp').value; u.profit = $('prProf').value; u.trend = $('prTr').value; u.trendYears = $('prTY').value; u.prior = $('prPrior').value; u.P = $('prP').value; u.k = $('prK').value; drawPricing(); });
+    });
+    drawPricing();
+  };
+  function drawPricing() {
+    var u = S.ui.pr, expense = (num(u.expense) || 0) / 100, profit = (num(u.profit) || 0) / 100, trend = (num(u.trend) || 0) / 100, ty = num(u.trendYears) || 0, prem = num(u.prem), prior = (num(u.prior) || 0) / 100;
+    var P = clamp((num(u.P) || 90) / 100, 0.5, 0.999), k = clamp((num(u.k) || 5) / 100, 0.005, 0.5);
+    var pi = A.priceIndication({ totalLoss: S.desc.total, premium: prem > 0 ? prem : 0, trend: trend, trendYears: ty, expense: expense, profit: profit, nClaims: S.n, cv: S.desc.cv, P: P, k: k, prior: prior });
+    var annual = S.desc.total / S.years, trended = annual * pi.trendFactor, h = '';
+    if (!(pi.permissible > 0)) { $('prOut').innerHTML = '<div class="callout crit">' + chip('crit', 'Problem') + '<span>Expenses plus profit are 100% or more of premium. Lower them to continue.</span></div>'; return; }
+    h += '<div class="stats">' + stat('Losses a year', money(annual), 'from your data') + stat('Trended losses a year', money(trended), '× ' + fmtD(pi.trendFactor, 3) + ' trend factor') + stat('Premium needed', money(trended / pi.permissible), 'losses ÷ ' + pct(pi.permissible, 0) + ' permissible loss ratio') + '</div>';
+    if (prem > 0) {
+      var annPrem = prem / S.years, ind = pi.indicated, wt = pi.weighted;
+      var verdict = ind > 0.02 ? 'Premium looks too low' : ind < -0.02 ? 'Premium looks more than adequate' : 'Premium looks about right';
+      h += '<section class="card"><header><h2>' + esc(verdict) + '</h2><p>Premium over the data period is ' + esc(money(prem)) + ' (' + esc(money(annPrem)) + ' a year).</p></header><div class="stats">' +
+        stat('Current loss ratio', pct(pi.lossRatio), 'losses ÷ premium') + stat('Trended loss ratio', pct(pi.trendedLR), 'after ' + fmtD(ty, 1) + ' years of ' + pct(trend, 1) + ' trend') + stat('Permissible loss ratio', pct(pi.permissible, 0), '100% − ' + pct(expense, 0) + ' expenses − ' + pct(profit, 0) + ' profit') +
+        stat('Indicated rate change', spct(ind), 'full weight on your data') + stat('Credibility-weighted change', spct(wt), 'credibility ' + pct(pi.Z, 0)) + '</div>' +
+        '<p class="note" style="margin-top:12px">Credibility is ' + pct(pi.Z, 0) + ' because you have ' + fmtN(S.n) + ' claims and about ' + fmtN(Math.round(pi.nFull)) + ' would be needed for full weight at ' + pct(P, 0) + ' confidence and ±' + pct(k, 0) + ' accuracy with your claim size variation (CV ' + fmtD(S.desc.cv, 2) + '). The remaining weight goes to the fallback change of ' + spct(prior) + '.</p></section>';
+    } else {
+      h += '<div class="callout">' + chip('info', 'Tip') + '<span>Enter the premium earned over the same period as the claims to see a loss ratio and a rate change.</span></div>';
+    }
+    if (S.cats.length > 1) {
+      var nz = A.fullCredibility(P, k, S.desc.cv);
+      h += '<section class="card"><header><h2>Claim size by category</h2><p>Relativity compares each category’s average claim with the overall average. Credibility pulls thin categories back toward 1.00. This covers claim size only. Frequency needs exposure by category.</p></header><div class="tw">' + tableHTML(['Category', 'Claims', 'Average claim', 'Raw relativity', 'Credibility', 'Credibility-weighted'], S.cats.map(function (c) {
+        var rel = c.mean / S.desc.mean, z = A.credibilityZ(c.n, A.fullCredibility(P, k, c.cv || S.desc.cv));
+        return { c: [c.name, fmtN(c.n), moneyFull(c.mean), fmtD(rel, 2), pct(z, 0), fmtD(z * rel + (1 - z), 2)] };
+      }), 1) + '</div></section>';
+    }
+    $('prOut').innerHTML = h;
+  }
+
+  /* ---------- uncertainty (bootstrap) ---------- */
+  function bootKey() { var li = layerInputs(); return S.n + '|' + li.d + '|' + li.L; }
+  function bootReady() { return !!(S.boot && S.boot.key === bootKey()); }
+  function getBoot(cb) {
+    var key = bootKey();
+    if (S.boot && S.boot.key === key) { cb(S.boot); return; }
+    var li = layerInputs();
+    var run = function () {
+      var B = clamp(Math.floor(4e6 / S.n), 200, 1000), r = A.bootstrapStats(S.desc.sorted, B, A.makeRng(424242), li);
+      r.key = key; S.boot = r; cb(r);
+    };
+    if (S.n * 200 > 3e6) setTimeout(run, 30); else run();
+  }
+  function drawBoot() {
+    var el = $('bootOut'); if (!el) return;
+    el.innerHTML = '<p class="note">Calculating…</p>';
+    getBoot(function (b) {
+      var e2 = $('bootOut'); if (!e2) return;
+      var d = S.desc, pf = function (v) { return pct(v, 1); };
+      var rows = [['Average claim', d.mean, b.mean, money], ['90th percentile claim', d.p[90], b.p90, money], ['95th percentile claim', d.p[95], b.p95, money], ['99th percentile claim', d.p[99], b.p99, money], ['Share of losses in the top 10% of claims', d.top10Share, b.top10, pf]];
+      e2.innerHTML = '<div class="tw">' + tableHTML(['Measure', 'Observed', '95% range', 'Uncertainty'], rows.map(function (r) {
+        var ci = A.percentileInterval(r[2], 0.95), half = (ci[1] - ci[0]) / 2 / r[1];
+        return { c: [r[0], r[3](r[1]), r[3](ci[0]) + ' to ' + r[3](ci[1]), { html: chip(half < 0.2 ? 'ok' : half < 0.5 ? 'warn' : 'crit', '±' + pct(half, 0)) }] };
+      }), 1) + '</div><p class="note" style="margin-top:10px">Ranges come from resampling your claims ' + fmtN(b.B) + ' times. They show sampling noise only. They do not cover data errors, changes in the book or a wrong model.</p>';
+    });
+  }
+
+  /* ---------- reserving ---------- */
+  var EX_TRI = [
+    [357848, 766940, 610542, 482940, 527326, 574398, 146342, 139950, 227229, 67948],
+    [352118, 884021, 933894, 1183289, 445745, 320996, 527804, 266172, 425046],
+    [290507, 1001799, 926219, 1016654, 750816, 146923, 495992, 280405],
+    [310608, 1108250, 776189, 1562400, 272482, 352053, 206286],
+    [443160, 693190, 991983, 769488, 504851, 470639],
+    [396132, 937085, 847498, 805037, 705960],
+    [440832, 847631, 1131398, 1063269],
+    [359480, 1061648, 1443370],
+    [376686, 986608],
+    [344014]
+  ];
+  function exampleTriCSV() { return 'origin,1,2,3,4,5,6,7,8,9,10\n' + EX_TRI.map(function (r, i) { return (2001 + i) + ',' + r.join(','); }).join('\n'); }
+  function triParse() {
+    var t = S.tri; t.err = ''; t.T = null; t.cl = null;
+    try { t.T = A.parseTriangle(t.text, t.kind); } catch (e) { t.err = e.message; }
+  }
+  function triRun() {
+    var t = S.tri; if (!t.T) { t.cl = null; return; }
+    var tail = num(t.tail);
+    t.cl = A.chainLadder(t.T, { avg: t.avg, tail: tail > 0 ? tail : 1 });
+  }
+  function triLoad(text, source, example) {
+    var t = S.tri; t.text = text; t.source = source; t.example = !!example; t.prem = {}; t.elr = ''; t.pasteOpen = false;
+    triParse(); renderTab();
+  }
+  RENDER.reserving = function (root) {
+    var t = S.tri;
+    if (!t.text) { t.text = exampleTriCSV(); t.kind = 'incremental'; t.example = true; t.source = 'Example: Taylor & Ashe (1983), a published benchmark triangle'; triParse(); }
+    var prem = '';
+    if (t.T) {
+      prem = '<details class="tv" style="margin-top:14px"' + (t.elr || Object.keys(t.prem).length ? ' open' : '') + '><summary>Bornhuetter-Ferguson inputs (optional)</summary><p class="note" style="margin:8px 0">Enter the premium for each origin year and an expected loss ratio. The method then blends your prior expectation with the claims seen so far, which steadies young years.</p><div class="grid4"><div class="field"><label for="triElr">Expected loss ratio (%)</label><input id="triElr" type="text" inputmode="decimal" value="' + esc(t.elr) + '"></div></div><div class="grid4" style="margin-top:10px">' +
+        t.T.labels.map(function (lab, i) { return '<div class="field"><label for="triP' + i + '">Premium ' + esc(lab) + '</label><input id="triP' + i + '" data-prem="' + i + '" type="text" inputmode="decimal" value="' + esc(t.prem[i] || '') + '"></div>'; }).join('') + '</div></details>';
+    }
+    root.innerHTML = '<section class="card"><header><h2>Claims reserving</h2><p>Estimate what is still to be paid on past claims from a development triangle. Rows are origin years, columns are development periods.</p></header>' +
+      '<div class="src-row"><label class="btn primary" for="triFile">Upload triangle</label><input id="triFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr"><button class="btn" id="triPasteBtn" type="button">Paste triangle</button><button class="btn" id="triExample" type="button">Use example triangle</button><span class="source-label">' + esc(t.example ? t.source : t.source) + '</span></div>' +
+      '<div class="paste" id="triPastePanel"' + (t.pasteOpen ? '' : ' hidden') + ' style="margin-top:12px"><label class="sr" for="triPaste">Paste triangle text</label><textarea id="triPaste" placeholder="origin,1,2,3&#10;2022,100,150,160&#10;2023,110,170,&#10;2024,120,,"></textarea><div class="src-row"><button class="btn primary small" id="triGo" type="button">Analyse triangle</button><button class="btn small" id="triCancel" type="button">Cancel</button></div></div>' +
+      '<div class="grid4" style="margin-top:14px"><div class="field"><label for="triKind">Values are</label><select id="triKind"><option value="incremental"' + (t.kind === 'incremental' ? ' selected' : '') + '>Incremental (paid in each period)</option><option value="cumulative"' + (t.kind === 'cumulative' ? ' selected' : '') + '>Cumulative (running total)</option></select></div>' +
+      '<div class="field"><label for="triAvg">Development factor average</label><select id="triAvg"><option value="volume"' + (t.avg === 'volume' ? ' selected' : '') + '>Volume weighted</option><option value="simple"' + (t.avg === 'simple' ? ' selected' : '') + '>Simple average</option></select></div>' +
+      '<div class="field"><label for="triTail">Tail factor</label><input id="triTail" type="text" inputmode="decimal" value="' + esc(t.tail) + '"><span class="hint">1.000 means fully developed after the last period.</span></div></div>' +
+      '<p class="note" style="margin-top:10px">Header row is optional. A long layout with columns origin, development and amount also works. Order years oldest first, or newest first and it will be reversed.</p>' + prem + '</section><div id="resOut" class="stack"></div>';
+    $('triFile').addEventListener('change', function (e) {
+      var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (/\.(xlsx|xls|xlsm)$/i.test(f.name)) { t.err = 'Excel files are not read directly. Save the triangle as CSV and upload that.'; t.T = null; t.cl = null; t.source = f.name; renderTab(); return; }
+      var r = new FileReader(); r.onload = function () { triLoad(String(r.result), f.name, false); }; r.readAsText(f);
+    });
+    $('triPasteBtn').addEventListener('click', function () { var p = $('triPastePanel'); p.hidden = !p.hidden; t.pasteOpen = !p.hidden; if (!p.hidden) $('triPaste').focus(); });
+    $('triCancel').addEventListener('click', function () { $('triPastePanel').hidden = true; t.pasteOpen = false; });
+    $('triGo').addEventListener('click', function () { var v = $('triPaste').value; if (!v.trim()) return; triLoad(v, 'Pasted triangle', false); });
+    $('triExample').addEventListener('click', function () { t.kind = 'incremental'; triLoad(exampleTriCSV(), 'Example: Taylor & Ashe (1983), a published benchmark triangle', true); });
+    $('triKind').addEventListener('change', function () { t.kind = this.value; triParse(); renderTab(); });
+    $('triAvg').addEventListener('change', function () { t.avg = this.value; triRun(); drawReserving(); });
+    $('triTail').addEventListener('input', function () { t.tail = this.value; triRun(); drawReserving(); });
+    if ($('triElr')) $('triElr').addEventListener('input', function () { t.elr = this.value; drawReserving(); });
+    root.querySelectorAll('[data-prem]').forEach(function (inp) { inp.addEventListener('input', function () { t.prem[inp.getAttribute('data-prem')] = inp.value; drawReserving(); }); });
+    triRun(); drawReserving();
+  };
+  function drawReserving() {
+    var t = S.tri, out = $('resOut'); if (!out) return;
+    if (t.err) { out.innerHTML = '<div class="callout crit">' + chip('crit', 'Problem') + '<span>' + esc(t.err) + '</span></div>'; return; }
+    var cl = t.cl, T = t.T; if (!cl) { out.innerHTML = ''; return; }
+    var h = '', tot = cl.totals, rows = cl.rows, n = T.n;
+    (T.warnings || []).forEach(function (w) { h += '<div class="callout warn">' + chip('warn', 'Check') + '<span>' + esc(w) + '</span></div>'; });
+    h += '<div class="stats">' + stat('Paid so far', money(tot.latest), 'latest diagonal') + stat('Estimated ultimate', money(tot.ult), 'chain ladder') + stat('Reserve needed', money(tot.reserve), pct(tot.reserve / tot.ult, 0) + ' of ultimate still to pay') + (cl.mack ? stat('Standard error', money(tot.se), 'Mack, all years combined') : stat('Standard error', 'n/a', T.regular ? 'needs volume-weighted factors' : 'needs a complete triangle')) + (cl.mack ? stat('Uncertainty (CV)', pct(tot.cv, 1), 'standard error ÷ reserve') : '') + '</div>';
+    /* diagnostics */
+    var notes = [];
+    if (Math.abs(cl.tail - 1) > 1e-9) notes.push('The tail factor of ' + fmtD(cl.tail, 3) + ' is your assumption. Standard errors exclude uncertainty in the tail.');
+    if (cl.avg === 'simple') notes.push('Standard errors are only available with volume-weighted factors.');
+    if (T.regular) {
+      var odd = [];
+      for (var j = 0; j < n - 1; j++) { var i = n - j - 2; if (i >= 0 && T.tri[i].length >= j + 2) { var ratio = T.tri[i][j + 1] / T.tri[i][j]; if (cl.factors[j] >= 1.02 && Math.abs(ratio / cl.factors[j] - 1) > 0.1) odd.push((j + 1) + ' to ' + (j + 2)); } }
+      if (odd.length) notes.push('The latest diagonal differs by more than 10% from the average at ages ' + odd.join(', ') + '. Check for a change in claims handling or a large claim before relying on these factors.');
+    }
+    var youngShare = rows.slice(-3).reduce(function (a, r) { return a + r.reserve; }, 0) / (tot.reserve || 1);
+    if (rows.length > 3 && tot.reserve > 0) notes.push('The three most recent origin years carry ' + pct(youngShare, 0) + ' of the reserve. Young years rest on few observations, so they are the most uncertain.');
+    notes.push('Chain ladder assumes future development follows the past pattern. It does not allow for changes in settlement speed, inflation or large losses.');
+    h += '<section class="card"><header><h2>Things to check</h2></header><ul class="insights">' + notes.map(function (x) { return '<li><span class="dot"></span><span>' + esc(x) + '</span></li>'; }).join('') + '</ul></section>';
+    /* BF */
+    var elr = (num(t.elr) || 0) / 100, ap = rows.map(function (r, i) { var p = num(t.prem[i]); return elr > 0 && p > 0 ? p * elr : NaN; });
+    var bf = A.bornhuetterFerguson(cl, ap), hasBF = bf.rows.some(function (r) { return r !== null; });
+    var heads = ['Origin', 'Paid so far', 'Developed', 'Ultimate', 'Reserve', 'Std error', 'Uncertainty (CV)'];
+    if (hasBF) heads = heads.concat(['BF ultimate', 'BF reserve']);
+    var trs = rows.map(function (r, i) {
+      var c = [r.label, moneyFull(r.latest), pct(r.dev, 1), moneyFull(r.ult), moneyFull(r.reserve), isFinite(r.se) ? moneyFull(r.se) : '—', isFinite(r.cv) ? pct(r.cv, 0) : '—'];
+      if (hasBF) c = c.concat([bf.rows[i] ? moneyFull(bf.rows[i].ult) : '—', bf.rows[i] ? moneyFull(bf.rows[i].reserve) : '—']);
+      return { c: c };
+    });
+    var tc = ['Total', moneyFull(tot.latest), '', moneyFull(tot.ult), moneyFull(tot.reserve), isFinite(tot.se) ? moneyFull(tot.se) : '—', isFinite(tot.cv) ? pct(tot.cv, 0) : '—'];
+    if (hasBF) tc = tc.concat([bf.totals ? moneyFull(bf.totals.ult) : '—', bf.totals ? moneyFull(bf.totals.reserve) : '—']);
+    trs.push({ cls: 'sel', c: tc });
+    h += '<section class="card"><header><h2>Reserve by origin year</h2><p>Developed is the share of the estimated ultimate already paid. Std error is the Mack estimate of how far the reserve could be from the true outcome.</p></header><div class="tw">' + tableHTML(heads, trs, 1) + '</div></section>';
+    /* chart + range */
+    var rb = rows.filter(function (r) { return r.reserve > 0; }).map(function (r) { return { name: r.label, v: r.reserve, label: money(r.reserve), sub: 'Reserve' }; });
+    h += '<div class="cols"><section class="card"><header><h2>Where the reserve sits</h2></header>' + (rb.length ? hbars(rb, money) : '<p class="note">All years are fully developed.</p>') + '</section>';
+    h += '<section class="card"><header><h2>How fast claims develop</h2><p>Share of the estimated ultimate paid at each age.</p></header><div class="chart" id="ch-dev"></div></section></div>';
+    if (cl.mack && tot.reserve > 0) {
+      var levels = [[0.5, 'Median'], [0.75, '75% confidence'], [0.9, '90% confidence'], [0.95, '95% confidence'], [0.995, '99.5% confidence']];
+      h += '<section class="card"><header><h2>Reserve range</h2><p>The reserve you would hold to be this confident it is enough, using a lognormal curve matched to the chain ladder estimate and its standard error.</p></header><div class="tw">' + tableHTML(['Confidence', 'Reserve', 'Margin over best estimate', 'Ultimate'], [{ c: ['Best estimate', moneyFull(tot.reserve), '—', moneyFull(tot.ult)] }].concat(levels.map(function (lv) { var q = A.reserveQuantile(tot.reserve, tot.se, lv[0]); return { c: [lv[1], moneyFull(q), moneyFull(q - tot.reserve), moneyFull(tot.latest + q)] }; })), 1) + '</div></section>';
+    }
+    /* factors */
+    var ft = [];
+    for (var k = 0; k < n - 1; k++) ft.push({ c: [(k + 1) + ' to ' + (k + 2), fmtD(cl.volume[k], 4), fmtD(cl.simple[k], 4), fmtD(cl.factors[k], 4), fmtD(cl.cdf[k], 4), pct(1 / cl.cdf[k], 1)] });
+    ft.push({ c: ['Tail', '', '', fmtD(cl.tail, 4), fmtD(cl.cdf[n - 1], 4), pct(1 / cl.cdf[n - 1], 1)] });
+    h += '<section class="card"><header><h2>Development factors</h2><p>Selected factors are the ones used for projection. Cumulative is the factor from that age to ultimate.</p></header><div class="tw">' + tableHTML(['Age', 'Volume weighted', 'Simple average', 'Selected', 'Cumulative to ultimate', 'Developed'], ft, 1) + '</div>';
+    h += '<details class="tv"><summary>Show the triangle (cumulative)</summary><div class="tw">' + tableHTML(['Origin'].concat(T.tri[0].map(function (_, i) { return String(i + 1); })), T.tri.map(function (r, i) { var c = [T.labels[i]]; for (var q = 0; q < n; q++) c.push(q < r.length ? fmtN(r[q]) : ''); return { c: c }; }), 1) + '</div></details></section>';
+    out.innerHTML = h;
+    var el = $('ch-dev');
+    if (el) {
+      var pts = cl.cdf.map(function (c, i) { return { x: i + 1, y: 1 / c }; });
+      lineChart(el, { label: 'Share of ultimate paid by development age', series: [{ name: 'Developed', color: 'var(--s1)', pts: pts, dots: n <= 14 }], x0: 1, x1: n, y0: 0, y1: 1, xt: pts.map(function (p) { return p.x; }).filter(function (v) { return n <= 12 || v % 2 === 1; }), yt: [0, 0.25, 0.5, 0.75, 1], xfmt: function (v) { return String(v); }, yfmt: function (v) { return pct(v, 0); },
+        hover: pts.map(function (p, i) { return { x: p.x, tip: { t: 'Age ' + p.x, r: [['Developed', pct(p.y, 1), 'var(--s1)']].concat(i < n - 1 ? [['Factor to next age', fmtD(cl.factors[i], 3)]] : []) } }; }) });
+    }
+  }
+
+  /* ---------- review notes ---------- */
+  RENDER.review = function (root) {
+    root.innerHTML = '<div id="revOut" class="stack"></div>';
+    drawReview();
+  };
+  function drawReview() {
+    var out = $('revOut'); if (!out) return;
+    if (!bootReady()) { out.innerHTML = '<div class="card"><p class="note">Running checks…</p></div>'; getBoot(function () { if (S.tab === 'review' && bootReady()) drawReview(); }); return; }
+    var b = S.boot, d = S.desc, items = [];
+    function add(s, area, text) { items.push({ s: s, area: area, text: text }); }
+    var left = S.q.totalRows - S.q.accepted, lp = left / S.q.totalRows;
+    add(S.n >= 1000 ? 'ok' : S.n >= 100 ? 'ok' : S.n >= 30 ? 'warn' : 'crit', 'Data volume', fmtN(S.n) + ' claims. ' + (S.n >= 1000 ? 'Plenty for stable fits.' : S.n >= 100 ? 'Enough for broad fits. Large-loss estimates will be rough.' : S.n >= 30 ? 'Thin. Fits and tail estimates are rough.' : 'Too few for reliable fitting.'));
+    add(lp < 0.01 ? 'ok' : lp < 0.05 ? 'warn' : 'crit', 'Data completeness', left ? fmtN(left) + ' of ' + fmtN(S.q.totalRows) + ' rows (' + pct(lp) + ') were left out. Confirm they should be.' : 'No rows were left out.');
+    add(!S.yearsKnown ? 'warn' : S.years >= 3 ? 'ok' : 'warn', 'Period covered', !S.yearsKnown ? 'Period length is unknown, so annual figures assume one year. Add dates or fill in “Years covered”.' : fmtD(S.years, 1) + ' years of experience. ' + (S.years >= 3 ? 'Long enough to see a trend.' : 'Short. Trends and yearly volatility are hard to judge.'));
+    add(isFinite(S.totalExp) && S.set.expType === 'premium' ? 'ok' : 'info', 'Exposure', isFinite(S.totalExp) ? 'Exposure of ' + money(S.totalExp) + ' is available' + (S.set.expType === 'premium' ? ', so loss ratios and rate indications work.' : ', but it is not premium, so rate indications need a premium figure.') : 'No exposure supplied. Loss ratios, frequency per policy and rate indications are not possible.');
+    if (S.best) { var crit = 1.36 / Math.sqrt(S.n); add(S.best.ks <= crit ? 'ok' : S.best.ks <= 2 * crit ? 'warn' : 'crit', 'Claim size model', S.best.name + ' fits best. Its largest curve gap is ' + fmtD(S.best.ks, 3) + ' against a 5% reference level of ' + fmtD(crit, 3) + '. ' + (S.best.ks <= crit ? 'Consistent with the data.' : 'The shape may miss part of the data. Look at the tail chart.')); }
+    var pci = A.percentileInterval(b.p99, 0.95), pw = (pci[1] - pci[0]) / 2 / d.p[99];
+    add(pw < 0.2 ? 'ok' : pw < 0.5 ? 'warn' : 'crit', 'Large-claim certainty', 'The 99th percentile claim is ' + money(d.p[99]) + ', and resampling puts it between ' + money(pci[0]) + ' and ' + money(pci[1]) + '.');
+    if (S.gpd) add(S.gpd.xi >= 0.5 ? 'crit' : S.gpd.xi >= 0.3 ? 'warn' : 'ok', 'Tail heaviness', 'Tail index ξ is ' + fmtD(S.gpd.xi, 2) + '. ' + (S.gpd.xi >= 0.5 ? 'Variance may be infinite, so capital estimates are fragile.' : S.gpd.xi >= 0.3 ? 'Heavy. Reinsurance and large-loss loads matter.' : 'Light to moderate.'));
+    var ms = d.max / d.total;
+    add(ms > 0.1 ? 'crit' : ms > 0.05 ? 'warn' : 'ok', 'Single-claim influence', 'The largest claim is ' + pct(ms) + ' of all losses and the top 1% of claims make up ' + pct(d.top1Share, 0) + '. ' + (ms > 0.05 ? 'Totals and averages would change a lot without it.' : 'No single claim dominates.'));
+    if (S.trendSev) { var inc0 = S.trendSev.low <= 0 && S.trendSev.high >= 0; add(inc0 ? 'warn' : 'ok', 'Claim size trend', 'Measured at ' + spct(S.trendSev.annual) + ' a year (95% range ' + spct(S.trendSev.low) + ' to ' + spct(S.trendSev.high) + '). ' + (inc0 ? 'The range includes zero, so choose a pricing trend from outside evidence such as claims inflation indices.' : 'Clearly different from zero.')); }
+    else add('info', 'Claim size trend', 'Not measured. It needs dates covering at least a year and four complete periods.');
+    var nF = A.fullCredibility(0.9, 0.05, d.cv), Z = A.credibilityZ(S.n, nF);
+    add(Z >= 1 ? 'ok' : Z >= 0.25 ? 'warn' : 'crit', 'Credibility', 'Your data carries ' + pct(Z, 0) + ' credibility for a price. About ' + fmtN(Math.round(nF)) + ' claims would be needed for full weight.');
+    if (S.fullPeriods && S.fullPeriods.length >= 4) { var cs = S.fullPeriods.map(function (p) { return p.n; }), m1 = A.mean(cs), v1 = Math.pow(A.sdev(cs), 2), phi = m1 > 0 ? Math.max(0, (v1 - m1) / (m1 * m1)) : 0; add(phi > 0.1 ? 'warn' : 'ok', 'Claim count volatility', 'Yearly claim counts show volatility of ' + fmtD(phi, 3) + '. ' + (phi > 0.1 ? 'Counts swing more than a simple Poisson allows. The simulation uses this.' : 'Stable year to year.')); }
+    if (S.tri && S.tri.cl && S.tri.cl.mack && !S.tri.example) add(S.tri.cl.totals.cv < 0.1 ? 'ok' : S.tri.cl.totals.cv < 0.25 ? 'warn' : 'crit', 'Reserve uncertainty', 'Reserve standard error is ' + pct(S.tri.cl.totals.cv, 0) + ' of the reserve.');
+    else add('info', 'Reserving', S.tri && S.tri.example ? 'Only the example triangle has been used. Load your own triangle in Reserving.' : 'No triangle loaded. Reserving needs a development triangle.');
+    var cnt = { ok: 0, warn: 0, crit: 0 }; items.forEach(function (x) { if (cnt[x.s] !== undefined) cnt[x.s]++; });
+    var verdict = cnt.crit ? 'Use as a first look only. Resolve the problems below before relying on any number.' : cnt.warn ? 'Reasonable for planning and discussion. Review the items marked Check with a qualified actuary before relying on the numbers.' : 'The data and models look sound for exploration. A qualified actuary should still review before any decision that matters.';
+    var h = '<div class="stats">' + stat('Passed', String(cnt.ok), 'checks') + stat('Check', String(cnt.warn), 'worth a closer look') + stat('Problems', String(cnt.crit), 'resolve first') + '</div>';
+    h += '<section class="card"><header><h2>' + esc(cnt.crit ? 'Not ready to rely on' : cnt.warn ? 'Usable with care' : 'Looks sound') + '</h2><p>' + esc(verdict) + '</p></header><div class="tw">' + tableHTML(['Result', 'Area', 'Finding'], items.map(function (x) { return { c: [{ html: chip(x.s, x.s === 'ok' ? 'Pass' : x.s === 'warn' ? 'Check' : x.s === 'crit' ? 'Problem' : 'Note') }, x.area, { html: esc(x.text) }] }; }), 9) + '</div></section>';
+    var nc = ['Policy wording, exclusions, and whether amounts already have deductibles or limits applied', 'Inflation adjustment of old claims beyond the simple trend you choose', 'Development of open claims outside the Reserving tab, and case reserve adequacy', 'Discounting, risk margins, IFRS 17 and regulatory capital such as Solvency II', 'Expense allocation, investment income and reinsurer credit risk', 'Individual risk rating with several rating factors at once', 'Professional sign-off, appointed actuary opinions and statutory filings'];
+    h += '<div class="cols"><section class="card"><header><h2>Not covered here</h2><p>These need other data or professional judgment.</p></header><ul class="insights">' + nc.map(function (x) { return '<li><span class="dot"></span><span>' + esc(x) + '</span></li>'; }).join('') + '</ul></section>';
+    h += '<section class="card"><header><h2>Using this in practice</h2></header><div class="stack"><p class="note">Statutory reserves, regulatory filings and pricing sign-off must be done or approved by a qualified actuary where the law or the regulator requires it. That is a legal and professional duty that software cannot take over.</p><p class="note">Use ActuaryOS to prepare the analysis, test ideas and ask sharper questions. Press Copy summary at the top and send it, with your data checks, to the actuary who will review it. That makes their review faster and cheaper.</p></div></section></div>';
+    out.innerHTML = h;
+  }
+
+  /* ---------- method ---------- */
+  RENDER.method = function (root) {
+    var items = [
+      ['Data cleaning', 'Rows with a blank, non-numeric, zero or negative claim amount are left out and listed in Data quality. Numbers like 1,234.50, 1.234,50, (500) and “FCFA 25 000” are read correctly. Dates are read as ISO, day-first, month-first, written months or Excel serial numbers. The file separator (comma, semicolon, tab or pipe) is detected, and quoted cells containing commas or line breaks are supported.'],
+      ['Claim size models', 'Five models are fitted by maximum likelihood: lognormal, exponential, gamma, Weibull and Pareto (type I, with the smallest claim as the scale). Gamma and Weibull parameters come from Newton iterations. The AIC is 2k − 2·log-likelihood, where k is the number of parameters. The KS value is the largest gap between the observed and fitted cumulative curves. Fits assume your claim amounts are ground-up and not already capped by a deductible or limit.'],
+      ['Tail measures', 'Empirical VaR is the interpolated percentile of observed claims. TVaR is the average of observed claims at or above that percentile. The extreme value fit applies a generalised Pareto distribution to claims above the 90th percentile, using probability-weighted moments. VaR = u + (σ/ξ)·((n/N·(1−p))^(−ξ) − 1) and the expected shortfall is (VaR + σ − ξu)/(1 − ξ), valid for ξ < 1.'],
+      ['Layers and deductibles', 'A layer with retention d and limit L pays min(max(X − d, 0), L) on each claim. Observed layer cost uses your actual claims. The fitted cost uses limited expected values, LEV(d + L) − LEV(d), computed in closed form for each model. Loss elimination ratio is LEV(d) ÷ mean.'],
+      ['Simulation', 'Each simulated year draws a number of claims from a negative binomial (a Poisson whose rate varies year to year by a gamma factor with mean 1 and variance equal to the volatility you set). Each claim size is drawn from the chosen model or resampled from your claims, then multiplied by your inflation factor. The default volatility comes from the spread of yearly claim counts in your data when at least four periods exist. Percentiles are read directly from the sorted simulated years.'],
+      ['Trends', 'Average claim size and claim counts per period are regressed on time after taking logs. The annual trend is exp(slope) − 1 with a 95% range from the t distribution. The final period is dropped if it is less than about 85% complete. Claim counts are not adjusted for exposure.'],
+      ['Credibility and rate indication', 'Full credibility needs (z/k)²·(1 + CV²) claims, where z is the normal quantile for the confidence level and k the accuracy. Credibility Z is the smaller of 1 and √(claims ÷ full-credibility claims). Indicated change is (loss ratio × trend factor) ÷ (1 − expenses − profit) − 1. The weighted change is Z × indicated + (1 − Z) × fallback.'],
+      ['Reserving', 'The triangle is turned into cumulative amounts. Development factors are the volume-weighted (total of next period ÷ total of this period) or simple average of year-on-year ratios, and the tail factor is your assumption. Ultimate = latest paid × cumulative factor. The standard error follows Mack (1993) and needs a complete triangle with volume-weighted factors, and it excludes tail uncertainty. Reserve percentiles use a lognormal curve with the same mean and standard error as the chain ladder reserve. Bornhuetter-Ferguson ultimate = paid so far + (premium × expected loss ratio) × (1 − share developed). The method was checked against the published Taylor and Ashe results.'],
+      ['Uncertainty ranges', 'Claims are resampled with replacement (200 to 1,000 times, fewer for very large files) and each measure is recalculated each time. The 95% range is the 2.5th to 97.5th percentile of those recalculated values. This captures sampling noise only.'],
+      ['Limits to keep in mind', 'This is an exploration tool. It does not know about policy terms, inflation of old claims, development of open claims, reinsurance recoveries, large-loss capping or changes in the book. Use incurred amounts that are fully developed where possible. A qualified actuary should review anything used for pricing, reserving or capital decisions.']
+    ];
+    root.innerHTML = '<section class="card method"><header><h2>How the numbers are worked out</h2><p>Everything runs on your device. No data is uploaded.</p></header>' + items.map(function (it, i) { return '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(it[0]) + '</summary><div class="body"><p>' + esc(it[1]) + '</p></div></details>'; }).join('') + '</section>';
+  };
+
+  /* ---------- summary text ---------- */
+  function summaryText() {
+    if (!S.ready) return 'No data loaded.';
+    var d = S.desc, t = [];
+    t.push('ActuaryOS summary' + (S.demo ? ' (example data)' : ''));
+    t.push('Claims analysed: ' + fmtN(S.n) + (S.q.totalRows - S.q.accepted ? ' (' + fmtN(S.q.totalRows - S.q.accepted) + ' rows left out)' : ''));
+    if (S.hasDates) t.push('Period: ' + dateStr(S.q.minT) + ' to ' + dateStr(S.q.maxT) + ' (' + fmtD(S.years, 1) + ' years)');
+    t.push('Total losses: ' + moneyFull(d.total) + '; average claim ' + moneyFull(d.mean) + '; median ' + moneyFull(d.median) + '; 99th percentile ' + moneyFull(d.p[99]));
+    t.push('Top 10% of claims make up ' + pct(d.top10Share, 0) + ' of losses');
+    if (S.best) t.push('Best-fitting claim size model: ' + S.best.name + ' (' + S.best.dist.text + ')');
+    if (S.gpd) t.push('Tail index (extreme value): ' + fmtD(S.gpd.xi, 2));
+    if (S.trendSev) t.push('Average claim trend: ' + spct(S.trendSev.annual) + ' a year');
+    if (S.sim) t.push('Simulated annual losses: average ' + moneyFull(S.sim.gross.mean) + ', 1 in 100 ' + moneyFull(S.sim.gross.levels[0.99].var) + ', 1 in 200 ' + moneyFull(S.sim.gross.levels[0.995].var));
+    if (S.tri && S.tri.cl && !S.tri.example) t.push('Reserve estimate (chain ladder): ' + moneyFull(S.tri.cl.totals.reserve) + (S.tri.cl.mack ? ' with standard error ' + moneyFull(S.tri.cl.totals.se) : ''));
+    t.push('Estimates for exploration only. Not actuarial advice. Review by a qualified actuary is recommended before reliance.');
+    return t.join('\n');
+  }
+
+  /* ---------- wiring ---------- */
+  function copyText(text) {
+    function fallback() { var f = $('fallback'); $('fallbackText').value = text; f.hidden = false; $('fallbackText').focus(); $('fallbackText').select(); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { var b = $('btnCopy'); b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy summary'; }, 1600); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  $('btnCopy').addEventListener('click', function () { copyText(summaryText()); });
+  $('btnFallbackClose').addEventListener('click', function () { $('fallback').hidden = true; });
+  $('btnDemo').addEventListener('click', function () { S.set.years = ''; $('setYears').value = ''; S.set.totalExp = ''; $('setTotalExp').value = ''; loadText(A.makeDemoCSV(2026), '', true); });
+  $('btnPaste').addEventListener('click', function () { $('pastePanel').hidden = !$('pastePanel').hidden; if (!$('pastePanel').hidden) $('pasteText').focus(); });
+  $('btnPasteCancel').addEventListener('click', function () { $('pastePanel').hidden = true; });
+  $('btnAnalyse').addEventListener('click', function () { var t = $('pasteText').value; if (!t.trim()) { showStatus('warn', 'Paste some CSV text first.'); return; } $('pastePanel').hidden = true; loadText(t, 'Pasted data', false); });
+  function readFile(f) {
+    if (!f) return;
+    if (/\.(xlsx|xls|xlsm)$/i.test(f.name)) { showStatus('warn', 'Excel files are not read directly. In Excel choose Save As, then CSV (Comma delimited), and upload that file.'); return; }
+    if (f.size > 60e6) { showStatus('warn', 'That file is over 60 MB. Try a smaller extract.'); return; }
+    var r = new FileReader();
+    r.onload = function () { loadText(String(r.result), f.name, false); };
+    r.onerror = function () { showStatus('crit', 'The file could not be read.'); };
+    r.readAsText(f);
+  }
+  $('file').addEventListener('change', function (e) { readFile(e.target.files[0]); e.target.value = ''; });
+  var setup = $('setup');
+  ['dragenter', 'dragover'].forEach(function (ev) { setup.addEventListener(ev, function (e) { e.preventDefault(); setup.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { setup.addEventListener(ev, function (e) { e.preventDefault(); setup.classList.remove('drag'); }); });
+  setup.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readFile(f); });
+  document.querySelectorAll('[data-map]').forEach(function (sel) {
+    sel.addEventListener('change', function () { S.map[sel.getAttribute('data-map')] = parseInt(sel.value, 10); S.ui.sim.lambda = ''; S.ui.sim.phi = ''; rebuild(); });
+  });
+  document.querySelectorAll('[data-set]').forEach(function (inp) {
+    var key = inp.getAttribute('data-set'), rebuilds = key === 'decimal' || key === 'dateFmt' || key === 'dropDup' || key === 'years' || key === 'totalExp' || key === 'expType' || key === 'currency';
+    var h = function () {
+      S.set[key] = inp.type === 'checkbox' ? inp.checked : inp.value;
+      if (key === 'years' || key === 'totalExp') { S.ui.sim.lambda = ''; S.ui.pr.trendYears = ''; S.ui.pr.prem = ''; }
+      if (key === 'decimal' || key === 'dateFmt' || key === 'dropDup' || key === 'years' || key === 'totalExp') rebuild(); else if (S.ready) renderTab();
+    };
+    inp.addEventListener(key === 'totalExp' || key === 'years' ? 'change' : 'change', h);
+  });
+  /* theme */
+  var themes = ['auto', 'light', 'dark'], themeIdx = 0;
+  function applyTheme() {
+    var t = themes[themeIdx], root = document.documentElement;
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    $('btnTheme').textContent = 'Theme: ' + t.charAt(0).toUpperCase() + t.slice(1);
+    if (S.ready) renderTab();
+  }
+  try { var st = localStorage.getItem('aos-theme'); if (st && themes.indexOf(st) >= 0) themeIdx = themes.indexOf(st); } catch (e) { /* storage unavailable */ }
+  $('btnTheme').addEventListener('click', function () { themeIdx = (themeIdx + 1) % 3; try { localStorage.setItem('aos-theme', themes[themeIdx]); } catch (e) { /* ignore */ } applyTheme(); });
+  var rt = null, lastW = window.innerWidth;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; if (S.ready) { var a = document.activeElement; if (!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) renderTab(); } } }, 160); });
+
+  window.__AOS_STATE = S;
+  readHash();
+  applyTheme();
+  loadText(A.makeDemoCSV(2026), '', true);
+})();
+
+</script>
+</body></html>
